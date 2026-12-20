@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { Dashboard } from "./Dashboard.tsx";
+import { Landing } from "./Landing.tsx";
 import { Offers } from "./Offers.tsx";
 import { Proof } from "./Proof.tsx";
 import {
@@ -77,6 +78,7 @@ export function App() {
       const created = await createDemoCompanies((text) => setNotice({ tone: "busy", text }));
       const wallets = sessions.filter((s) => !s.secret);
       update([...created, ...wallets], 0);
+      location.hash = "#/";
       return {};
     });
 
@@ -85,6 +87,7 @@ export function App() {
       const wallet = await connectWallet();
       const others = sessions.filter((s) => s.address !== wallet.address && s.secret);
       update([...others, wallet], others.length);
+      location.hash = "#/";
       return {};
     });
 
@@ -94,21 +97,34 @@ export function App() {
   );
 
   const [page, param] = route.split("/");
+  // "#preview" is an anchor on the landing page.
+  const landing = page === "about" || page === "preview" || (page === "" && !session);
   return (
     <>
       <header>
         <a className="brand" href="#/">
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <rect width="32" height="32" rx="8" fill="#121f57" />
+            <path d="M6 21h20" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" />
+            <path d="M16 7v9" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" />
+            <circle cx="16" cy="21" r="4.5" fill="#ffc83d" />
+          </svg>
           Fixwell
         </a>
         <nav>
-          <a href="#/" aria-current={page === "" ? "page" : undefined}>
-            Treasury
+          <a href="#/about" aria-current={landing ? "page" : undefined}>
+            How it works
           </a>
+          {session && (
+            <a href="#/" aria-current={page === "" ? "page" : undefined}>
+              Treasury
+            </a>
+          )}
           <a href="#/offers" aria-current={page === "offers" ? "page" : undefined}>
             Offers
           </a>
         </nav>
-        {market?.price && (
+        {market?.price && !landing && (
           <span className="ticker" title="Median of the price guard's sources">
             EUR/USD <strong>{rate(market.price.rate)}</strong>
           </span>
@@ -147,7 +163,15 @@ export function App() {
       )}
 
       <main>
-        {!state && !error && <p className="empty">Reading the contract…</p>}
+        {landing && (
+          <Landing
+            market={market}
+            signedIn={session !== undefined}
+            busy={busy}
+            onDemo={() => void startDemo()}
+          />
+        )}
+        {!landing && !state && !error && <p className="empty">Reading the contract…</p>}
         {error && (
           <p className="empty">
             The testnet RPC did not answer: {error}{" "}
@@ -156,7 +180,7 @@ export function App() {
             </button>
           </p>
         )}
-        {state && (
+        {state && !landing && (
           <AppContext.Provider value={state}>
             {page === "proof" && param ? (
               <Proof id={BigInt(/^\d+$/.test(param) ? param : "0")} key={param} />
@@ -164,12 +188,11 @@ export function App() {
               <Offers />
             ) : holder ? (
               <Dashboard key={holder.id} holder={holder} />
-            ) : (
+            ) : session ? (
               <Welcome
                 session={session}
                 checked={checked}
                 busy={busy}
-                onDemo={() => void startDemo()}
                 onRegister={(s) =>
                   void run("Opening your account", async () => {
                     await register(s);
@@ -177,7 +200,7 @@ export function App() {
                   })
                 }
               />
-            )}
+            ) : null}
           </AppContext.Provider>
         )}
       </main>
