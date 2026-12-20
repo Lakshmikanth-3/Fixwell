@@ -29,7 +29,12 @@ npm run app    # the web app, on http://localhost:5173
 ```
 
 In the app, choose **Try it with two demo companies**. You get an importer and an exporter and play
-both sides, switching at the top right.
+both sides, switching at the top left. The dashboard shows which step you are on.
+
+The **Refusal room** page simulates eight attacks against the deployed contract, such as a withdrawal
+with a stolen wallet, and one honest call. These are simulations: they send nothing, and the answers
+come from the contract. The **Proof** page lists the contracts, every forward, and what the contract
+holds against what it owes.
 
 | Command                | What it shows on testnet                                                  |
 | ---------------------- | ------------------------------------------------------------------------- |
@@ -184,8 +189,11 @@ The companies in these transactions are our own test accounts, not customers.
 | ------------------- | ------------------------------------------------------------- |
 | `contracts/fixwell` | The Soroban contract and its tests                            |
 | `packages/client`   | TypeScript client: calls, signatures, deposit addresses, CCTP |
-| `app`               | Treasury dashboard, offers and settlement proof page          |
+| `app`               | Dashboard, offers, trades, refusal room and proof pages       |
 | `scripts`           | Demos, keeper, deployment                                     |
 | `deployments`       | Addresses of the testnet deployment                           |
+
+The look of the app follows Tenor, an earlier FX forward app of ours on another chain. The code here
+was written for Fixwell.
 
 Licensed under [Apache 2.0](LICENSE).
