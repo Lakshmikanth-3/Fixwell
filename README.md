@@ -29,7 +29,9 @@ npm run app    # the web app, on http://localhost:5173
 ```
 
 In the app, choose **Try it with two demo companies**. You get an importer and an exporter and play
-both sides, switching at the top left. The dashboard shows which step you are on.
+both sides, switching at the top left. The dashboard shows which step you are on. **Reset demo**
+forgets the two companies in this browser, and **Download CSV** on My trades exports your
+forwards with links to their proof pages.
 
 The **Refusal room** page runs eight attacks against the deployed contract, such as a withdrawal
 with a stolen wallet, and one honest call. They are dry runs on the live contract: they send nothing, and the answers
@@ -193,7 +195,6 @@ The companies in these transactions are our own test accounts, not customers.
 | `scripts`           | Demos, keeper, deployment                                     |
 | `deployments`       | Addresses of the testnet deployment                           |
 
-The look of the app follows Tenor, an earlier FX forward app of ours on another chain. The code here
-was written for Fixwell.
+The code here was written for Fixwell. The coin pictures were made with an AI image generator.
 
 Licensed under [Apache 2.0](LICENSE).

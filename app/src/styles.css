@@ -1550,3 +1550,21 @@ td .limit {
     white-space: normal;
   }
 }
+
+.box > header.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.box > header.row h2 {
+  margin: 0;
+}
+
+.strip .reset {
+  margin-left: 8px;
+  padding: 4px 10px;
+  font-size: 0.75rem;
+}
