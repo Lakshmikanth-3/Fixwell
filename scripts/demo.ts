@@ -121,11 +121,13 @@ const deliver = async (actor: Actor, account: bigint, relayer: Actor) => {
   // The relayer needs the signature, not the key. One changed bit is refused.
   const tampered = proof.sig.slice();
   tampered[100]! ^= 1;
-  const refusal = await client.deliver(relayer.signer, { ...args, proof: { ...proof, sig: tampered } }).then(
-    () => "ACCEPTED, this is a bug",
-    (e: unknown) =>
-      e instanceof ContractError && e.message.includes("Crypto") ? "refused" : `unexpected: ${e}`,
-  );
+  const refusal = await client
+    .deliver(relayer.signer, { ...args, proof: { ...proof, sig: tampered } })
+    .then(
+      () => "ACCEPTED, this is a bug",
+      (e: unknown) =>
+        e instanceof ContractError && e.message.includes("Crypto") ? "refused" : `unexpected: ${e}`,
+    );
   info(`${actor.name}'s ${proof.sig.length} byte signature with one bit changed: ${refusal}`);
   const sent = await client.deliver(relayer.signer, args);
   done(`${actor.name} delivers, sent by ${relayer.name}`, sent.hash);
@@ -154,7 +156,10 @@ if (!sellerDefaults) {
 }
 
 const file = `.demo-forward-${id}.json`;
-writeFileSync(file, `${JSON.stringify({ contract: net.contract, forward: String(id), ...record }, null, 2)}\n`);
+writeFileSync(
+  file,
+  `${JSON.stringify({ contract: net.contract, forward: String(id), ...record }, null, 2)}\n`,
+);
 step(`Done. Transaction hashes are in ${file}`);
 const expected = sellerDefaults ? Status.ClosedOut : Status.Settled;
 if (final.status !== expected) process.exit(1);
