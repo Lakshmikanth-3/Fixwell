@@ -29,6 +29,7 @@ import type {
   Price,
   Terms,
 } from "./types.ts";
+import { isFinished } from "./types.ts";
 
 export const spec = new sc.Spec(SPEC);
 
@@ -85,6 +86,7 @@ const VIEWER = StrKey.encodeEd25519PublicKey(new Uint8Array(32));
 export class FixwellClient {
   readonly net: Deployment;
   readonly server: rpc.Server;
+  readonly #finished = new Map<bigint, Forward>();
 
   constructor(net: Deployment) {
     this.net = net;
@@ -227,10 +229,17 @@ export class FixwellClient {
   forwardCount = () => this.#view<bigint>("forward_count");
   unattributed = (token: string) => this.#view<bigint>("unattributed", { token });
 
+  /** All forwards. Finished ones cannot change, so they are read only once. */
   async forwards(): Promise<{ id: bigint; forward: Forward }[]> {
     const count = await this.forwardCount();
     const ids = Array.from({ length: Number(count) }, (_, i) => BigInt(i + 1));
-    return Promise.all(ids.map(async (id) => ({ id, forward: await this.forward(id) })));
+    return Promise.all(
+      ids.map(async (id) => {
+        const forward = this.#finished.get(id) ?? (await this.forward(id));
+        if (isFinished(forward)) this.#finished.set(id, forward);
+        return { id, forward };
+      }),
+    );
   }
 
   /** Any token's balance, for wallet screens. */

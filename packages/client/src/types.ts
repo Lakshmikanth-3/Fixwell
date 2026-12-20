@@ -129,6 +129,11 @@ export function pnl(side: Side, notional: bigint, rate: bigint, spot: bigint): b
   return side === Side.Buyer ? buyer : -buyer;
 }
 
+export function isFinished(forward: Forward): boolean {
+  const open: Status[] = [Status.Offered, Status.Active, Status.Fixed];
+  return !open.includes(forward.status);
+}
+
 export function sideOf(forward: Forward, account: bigint): Side | undefined {
   if (forward.buyer.account === account) return Side.Buyer;
   if (forward.seller.account === account) return Side.Seller;
