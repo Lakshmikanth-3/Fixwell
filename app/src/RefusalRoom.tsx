@@ -39,7 +39,7 @@ export function RefusalRoom() {
         Eight ways to cheat, each simulated against the deployed contract, and one honest call. The
         answers come from the network. Nothing is sent and nothing changes on chain.
       </PageTitle>
-      <div className="columns">
+      <div className="columns even">
         {SCENARIOS.map((s) => {
           const result = results[s.title];
           return (

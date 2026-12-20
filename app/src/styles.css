@@ -1,3 +1,11 @@
+/* The digits of Space Grotesk are hard to read, so figures use DM Sans. */
+@font-face {
+  font-family: "Figures";
+  src: url("@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 1000;
+  unicode-range: U+002B-002E, U+0030-0039;
+}
+
 :root {
   color-scheme: light dark;
   --page: light-dark(#f6f6f9, #0b1622);
@@ -16,14 +24,16 @@
   --good: light-dark(#1a8047, #63cf93);
   --warn: light-dark(#9a6200, #e8b04f);
   --bad: light-dark(#ba2b4c, #ff8fa6);
-  --display: "Space Grotesk Variable", sans-serif;
+  --display: "Figures", "Space Grotesk Variable", sans-serif;
   font:
     16px/1.5 "DM Sans Variable",
     system-ui,
     sans-serif;
   color: var(--text);
-  background: var(--page);
+  min-height: 100dvh;
+  background: linear-gradient(180deg, var(--page), var(--page-mid) 52%, var(--page-end));
   scroll-padding-top: 140px;
+  scrollbar-gutter: stable;
 }
 
 *,
@@ -34,8 +44,6 @@
 
 body {
   margin: 0;
-  min-height: 100dvh;
-  background: linear-gradient(180deg, var(--page), var(--page-mid) 52%, var(--page-end));
 }
 
 h1,
@@ -102,8 +110,7 @@ main,
   position: sticky;
   top: 0;
   z-index: 2;
-  background: color-mix(in srgb, var(--page) 90%, transparent);
-  backdrop-filter: blur(8px);
+  background: var(--page);
   border-bottom: 1px solid var(--line);
 }
 
@@ -218,7 +225,6 @@ main {
   z-index: 3;
   max-width: min(480px, calc(100vw - 32px));
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 6px 14px;
   background: var(--panel);
@@ -229,6 +235,11 @@ main {
   font-size: 0.9375rem;
   overflow-wrap: anywhere;
   box-shadow: 0 8px 28px rgb(18 45 69 / 0.16);
+}
+
+.notice > span {
+  flex: 1 1 0;
+  min-width: min-content;
 }
 
 .notice.bad {
@@ -305,6 +316,10 @@ section > article {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
   gap: 0 24px;
   align-items: start;
+}
+
+.columns.even {
+  align-items: stretch;
 }
 
 .stats {
@@ -514,7 +529,7 @@ article > footer {
   position: absolute;
   inset-block: 0;
   width: 2px;
-  background: var(--bad);
+  background: var(--text);
 }
 
 .contracts {
@@ -626,7 +641,7 @@ article > footer {
 
 .live-rate > strong {
   font: 600 clamp(2.75rem, 6vw, 4rem) / 1.2 var(--display);
-  letter-spacing: -0.04em;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -702,7 +717,7 @@ article > footer {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr) auto;
 }
 
 .lifecycle li {
@@ -772,7 +787,7 @@ article > footer {
 
 .spread .axis {
   position: relative;
-  height: 56px;
+  height: 64px;
   border-radius: 8px;
   background: var(--sunk);
   overflow: hidden;
@@ -795,7 +810,6 @@ article > footer {
 
 .spread i {
   position: absolute;
-  top: 50%;
   width: 14px;
   height: 14px;
   margin: -7px 0 0 -7px;
@@ -988,7 +1002,7 @@ form {
 
 .pair {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   width: 100%;
 }
@@ -1087,6 +1101,10 @@ form {
 }
 
 @media (max-width: 760px) {
+  table {
+    font-size: 0.8125rem;
+  }
+
   :root {
     scroll-padding-top: 16px;
   }

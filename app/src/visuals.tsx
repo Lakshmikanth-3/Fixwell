@@ -100,11 +100,15 @@ export function QuoteSpread({ price, bandBps }: { price: Price; bandBps: number 
       <div className="axis">
         <div className="band" style={{ left: `${x(-band)}%`, right: `${100 - x(band)}%` }} />
         <div className="median" />
-        {answered.map((q) => (
+        {answered.map((q, i) => (
           <i
             key={q.name}
             className={q.status === QuoteStatus.Used ? undefined : "dropped"}
-            style={{ left: `${x(percent(q.rate))}%` }}
+            style={{
+              left: `${x(percent(q.rate))}%`,
+              // One row each, so that equal quotes do not hide one another.
+              top: `${((i + 1) * 100) / (answered.length + 1)}%`,
+            }}
             title={`${q.name}: ${rate(q.rate)}, ${percent(q.rate).toFixed(3)}% from the median`}
           />
         ))}
