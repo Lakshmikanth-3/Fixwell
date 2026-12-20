@@ -5,15 +5,16 @@ import { net } from "./session.ts";
 
 /** Cuts an amount to whole cents. */
 const cents = (v: bigint) => (v / 100_000n) * 100_000n;
-export const usd = (v: bigint) => `${formatUnits(cents(v))} USDC`;
-export const eur = (v: bigint) => `${formatUnits(cents(v))} EURC`;
+export const amount = (v: bigint) => formatUnits(cents(v));
+export const usd = (v: bigint) => `${amount(v)} USDC`;
+export const eur = (v: bigint) => `${amount(v)} EURC`;
 /** Rates to a tenth of a pip. */
 export const rate = (v: bigint) => formatUnits((v / 100n) * 100n, 4);
 
 export const STATUS: Record<Status, { text: string; tone: string }> = {
   [Status.Offered]: { text: "Offered", tone: "quiet" },
   [Status.Cancelled]: { text: "Cancelled", tone: "quiet" },
-  [Status.Active]: { text: "Locked", tone: "good" },
+  [Status.Active]: { text: "Locked", tone: "info" },
   [Status.Fixed]: { text: "Awaiting delivery", tone: "warn" },
   [Status.Settled]: { text: "Settled", tone: "good" },
   [Status.ClosedOut]: { text: "Closed out", tone: "bad" },
@@ -26,13 +27,14 @@ export function Badge({ tone, children }: { tone: string; children: ReactNode })
   return <span className={`badge ${tone}`}>{children}</span>;
 }
 
+/** A gain or loss in USDC. */
 export function Signed({ value }: { value: bigint }) {
   const shown = cents(value);
   const tone = shown > 0n ? "gain" : shown < 0n ? "loss" : undefined;
   return (
     <span className={tone}>
       {shown > 0n ? "+" : ""}
-      {usd(value)}
+      {amount(value)}
     </span>
   );
 }
@@ -97,6 +99,63 @@ export function Copy({ text, full = false }: { text: string; full?: boolean }) {
       <code>{full ? text : short(text)}</code>
       <span>{copied ? "Copied" : "Copy"}</span>
     </button>
+  );
+}
+
+/** A figure with its label above and a note below. */
+export function Stat(props: { label: string; note?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="stat">
+      <span className="label">{props.label}</span>
+      <strong>{props.children}</strong>
+      {props.note !== undefined && <small>{props.note}</small>}
+    </div>
+  );
+}
+
+/** Picks one of a few values. */
+export function Segmented<T extends string | number>(props: {
+  label: string;
+  value: T;
+  options: { value: T; text: string }[];
+  disabled?: boolean;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div className="segmented" role="group" aria-label={props.label}>
+      {props.options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          aria-pressed={o.value === props.value}
+          disabled={props.disabled}
+          onClick={() => props.onChange(o.value)}
+        >
+          {o.text}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function PageTitle(props: { title: ReactNode; children?: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="page-title">
+      <div>
+        <h1>{props.title}</h1>
+        {props.children && <p>{props.children}</p>}
+      </div>
+      {props.action}
+    </div>
+  );
+}
+
+export function Empty({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <div className="nothing">
+      <strong>{title}</strong>
+      <p>{children}</p>
+    </div>
   );
 }
 

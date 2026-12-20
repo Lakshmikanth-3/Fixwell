@@ -1,24 +1,34 @@
-import { type Forward, type Price, QuoteStatus, Side, Status } from "@fixwell/client";
+import { type Forward, type Price, QuoteStatus, Status } from "@fixwell/client";
 import { useNow } from "./state.ts";
-import { eur, rate, Time, usd } from "./ui.tsx";
+import { rate, Time, usd } from "./ui.tsx";
 
-/** What each side hands over, from the point of view of `side`. */
-export function Exchange({ forward, side }: { forward: Forward; side: Side }) {
-  const dollars = <strong className="usd">{usd(forward.usdc_amount)}</strong>;
-  const euros = <strong className="eur">{eur(forward.terms.notional)}</strong>;
-  const buys = side === Side.Buyer;
+/** What a side's margin is worth now, against the two levels that matter. */
+export function MarginHealth(props: { equity: bigint; maintenance: bigint; initial: bigint }) {
+  const { equity, maintenance, initial } = props;
+  const percent = (v: bigint) => {
+    const p = Number((v * 1000n) / (initial * 2n)) / 10;
+    return `${Math.max(0, Math.min(100, p))}%`;
+  };
+  const tone = equity < maintenance ? "bad" : "good";
   return (
-    <div className="exchange">
+    <div className="health">
       <div>
-        <span>You deliver</span>
-        {buys ? dollars : euros}
+        <span className="label">Margin health</span>
+        <span>
+          {usd(equity)} after losses. Margin call below {usd(maintenance)}
+        </span>
       </div>
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4" />
-      </svg>
-      <div>
-        <span>You receive</span>
-        {buys ? euros : dollars}
+      <div
+        className="bar"
+        role="meter"
+        aria-label="Margin after losses"
+        aria-valuemin={0}
+        aria-valuemax={Number(initial * 2n)}
+        aria-valuenow={Number(equity)}
+        aria-valuetext={usd(equity)}
+      >
+        <i className={tone} style={{ width: percent(equity) }} />
+        <b style={{ left: percent(maintenance) }} title="Margin call level" />
       </div>
     </div>
   );
