@@ -1,0 +1,105 @@
+import { type ReactNode, useState } from "react";
+
+import { formatUnits, Side, Status } from "@fixwell/client";
+import { net } from "./session.ts";
+
+/** Cuts an amount to whole cents. */
+const cents = (v: bigint) => (v / 100_000n) * 100_000n;
+export const usd = (v: bigint) => `${formatUnits(cents(v))} USDC`;
+export const eur = (v: bigint) => `${formatUnits(cents(v))} EURC`;
+/** Rates to a tenth of a pip. */
+export const rate = (v: bigint) => formatUnits((v / 100n) * 100n, 4);
+
+export const STATUS: Record<Status, { text: string; tone: string }> = {
+  [Status.Offered]: { text: "Offered", tone: "quiet" },
+  [Status.Cancelled]: { text: "Cancelled", tone: "quiet" },
+  [Status.Active]: { text: "Locked", tone: "good" },
+  [Status.Fixed]: { text: "Awaiting delivery", tone: "warn" },
+  [Status.Settled]: { text: "Settled", tone: "good" },
+  [Status.ClosedOut]: { text: "Closed out", tone: "bad" },
+  [Status.Liquidated]: { text: "Liquidated", tone: "bad" },
+};
+
+export const sideVerb = (side: Side) => (side === Side.Buyer ? "Buy" : "Sell");
+
+export function Badge({ tone, children }: { tone: string; children: ReactNode }) {
+  return <span className={`badge ${tone}`}>{children}</span>;
+}
+
+export function Signed({ value }: { value: bigint }) {
+  const shown = cents(value);
+  const tone = shown > 0n ? "gain" : shown < 0n ? "loss" : undefined;
+  return (
+    <span className={tone}>
+      {shown > 0n ? "+" : ""}
+      {usd(value)}
+    </span>
+  );
+}
+
+const local = new Intl.DateTimeFormat(undefined, {
+  month: "short",
+  day: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+});
+
+export function Time({ seconds }: { seconds: bigint }) {
+  const date = new Date(Number(seconds) * 1000);
+  return (
+    <time dateTime={date.toISOString()} title={date.toISOString()}>
+      {local.format(date)}
+    </time>
+  );
+}
+
+/** "in 3 min", "12 s ago" */
+export function relative(seconds: number, now: number): string {
+  const diff = seconds - now;
+  const abs = Math.abs(diff);
+  const [n, unit] =
+    abs < 120
+      ? [abs, "s"]
+      : abs < 7200
+        ? [Math.round(abs / 60), "min"]
+        : abs < 172_800
+          ? [Math.round(abs / 3600), "h"]
+          : [Math.round(abs / 86_400), "days"];
+  return diff >= 0 ? `in ${n} ${unit}` : `${n} ${unit} ago`;
+}
+
+const short = (text: string) => `${text.slice(0, 6)}…${text.slice(-6)}`;
+
+export function TxLink({ hash, children }: { hash: string; children?: ReactNode }) {
+  return (
+    <a href={`${net.explorerUrl}/tx/${hash}`} target="_blank" rel="noreferrer" title={hash}>
+      {children ?? <code>{short(hash)}</code>}
+    </a>
+  );
+}
+
+export function Copy({ text, full = false }: { text: string; full?: boolean }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    await navigator.clipboard.writeText(text);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+  return (
+    <button type="button" className="copy" onClick={() => void copy()} title={`Copy ${text}`}>
+      <code>{full ? text : short(text)}</code>
+      <span>{copied ? "Copied" : "Copy"}</span>
+    </button>
+  );
+}
+
+export function Field(props: { label: string; hint?: string; children: ReactNode }) {
+  return (
+    <label className="field">
+      <span>{props.label}</span>
+      {props.children}
+      {props.hint && <small>{props.hint}</small>}
+    </label>
+  );
+}
