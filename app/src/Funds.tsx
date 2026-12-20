@@ -105,8 +105,8 @@ function Deposit({ holder }: { holder: Holder }) {
         Deposit
       </button>
       <p className="hint">
-        Your own deposit address, for transfers from elsewhere. They are credited once the keeper
-        has seen them.
+        Your own deposit address, for transfers from elsewhere. Our keeper has to credit them, and
+        it does not run permanently for this demo. Use the button above for immediate credit.
       </p>
       <Copy text={depositAddress(net.contract, holder.id)} />
     </form>
