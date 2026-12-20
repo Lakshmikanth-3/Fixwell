@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { Dashboard } from "./Dashboard.tsx";
+import { explain } from "./errors.ts";
 import { Landing } from "./Landing.tsx";
 import { Offers } from "./Offers.tsx";
 import { Proof } from "./Proof.tsx";
@@ -34,6 +35,9 @@ function useHash(): string {
   return hash.replace(/^#\/?/, "");
 }
 
+/** Remembers through a reload which account is signed in. */
+const ACTIVE = "fixwell.active";
+
 const SIGNED_IN = [
   ["", "Dashboard"],
   ["offers", "Offers"],
@@ -43,11 +47,19 @@ const SIGNED_IN = [
 export function App() {
   const route = useHash();
   const [sessions, setSessions] = useState<Session[]>(loadSessions);
-  const [active, setActive] = useState(0);
-  const session = sessions[active];
+  const [active, setActive] = useState(() => Number(sessionStorage.getItem(ACTIVE) ?? 0));
+  const session = sessions[active] ?? sessions[0];
+  useEffect(() => sessionStorage.setItem(ACTIVE, String(active)), [active]);
   const { market, holder, checked, error, refresh } = useChain(session);
   const [notice, setNotice] = useState<Notice>();
   const busy = notice?.tone === "busy";
+
+  // Good news does not have to be dismissed; it would cover the page.
+  useEffect(() => {
+    if (notice?.tone !== "good") return;
+    const timer = setTimeout(() => setNotice(undefined), 6000);
+    return () => clearTimeout(timer);
+  }, [notice]);
 
   const update = useCallback((next: Session[], select: number) => {
     saveSessions(next);
@@ -67,15 +79,15 @@ export function App() {
   );
 
   const run: Run = useCallback(
-    async (label, send) => {
-      setNotice({ tone: "busy", text: label });
+    async (doing, done, send) => {
+      setNotice({ tone: "busy", text: doing });
       try {
         const { hash } = await send();
         await refresh();
-        setNotice({ tone: "good", text: `${label}: done`, hash });
+        setNotice({ tone: "good", text: done, hash });
         return true;
       } catch (e) {
-        setNotice({ tone: "bad", text: e instanceof Error ? e.message : String(e) });
+        setNotice({ tone: "bad", text: explain(e) });
         return false;
       }
     },
@@ -83,7 +95,7 @@ export function App() {
   );
 
   const startDemo = () =>
-    run("Setting up two demo companies", async () => {
+    run("Setting up two demo companies", "Your two demo companies are ready", async () => {
       const created = await createDemoCompanies((text) => setNotice({ tone: "busy", text }));
       const wallets = sessions.filter((s) => !s.secret);
       update([...created, ...wallets], 0);
@@ -92,7 +104,7 @@ export function App() {
     });
 
   const connect = () =>
-    run("Connecting a wallet", async () => {
+    run("Connecting a wallet", "Wallet connected", async () => {
       const wallet = await connectWallet();
       const others = sessions.filter((s) => s.address !== wallet.address && s.secret);
       update([...others, wallet], others.length);
@@ -107,7 +119,20 @@ export function App() {
 
   const [page, param] = route.split("/");
   // "#preview" is an anchor on the landing page.
-  const landing = page === "about" || page === "preview" || (page === "" && !session);
+  const landing =
+    page === "about" ||
+    page === "preview" ||
+    (!session && !["offers", "refusals", "proof"].includes(page ?? ""));
+
+  // An error belongs to the page it happened on.
+  useEffect(() => setNotice((n) => (n?.tone === "bad" ? undefined : n)), [page]);
+
+  // A new page starts at its top, unless the link names a place on it.
+  useEffect(() => {
+    if (page !== "preview" && !(page === "trades" && param))
+      scrollTo({ top: 0, behavior: "instant" });
+  }, [page, param]);
+
   const pages = [
     ...(session ? SIGNED_IN : []),
     ["refusals", "Refusal room"],
@@ -117,24 +142,22 @@ export function App() {
   return (
     <>
       <header>
-        <div className="strip">
-          {session && (
-            <>
-              <span className="label">I am the</span>
-              <Segmented
-                label="Signed in as"
-                value={active}
-                disabled={busy}
-                options={sessions.map((s, i) => ({ value: i, text: s.label }))}
-                onChange={setActive}
-              />
-            </>
-          )}
-          <span className="ticker" title="Median of the price guard's sources">
-            EUR/USD{" "}
-            <strong>{market?.price ? rate(market.price.rate) : market ? "no price" : "…"}</strong>
-          </span>
-        </div>
+        {session && (
+          <div className="strip">
+            <span className="label">I am the</span>
+            <Segmented
+              label="Signed in as"
+              value={active}
+              disabled={busy}
+              options={sessions.map((s, i) => ({ value: i, text: s.label }))}
+              onChange={setActive}
+            />
+            <span className="ticker" title="Median of the price guard's sources">
+              EUR/USD{" "}
+              <strong>{market?.price ? rate(market.price.rate) : market ? "no price" : "…"}</strong>
+            </span>
+          </div>
+        )}
         <div className="bar">
           <a className="brand" href="#/">
             <svg viewBox="0 0 32 32" aria-hidden="true">
@@ -225,7 +248,7 @@ export function App() {
                 checked={checked}
                 busy={busy}
                 onRegister={(s) =>
-                  void run("Opening your account", async () => {
+                  void run("Opening your account", "Your account is open", async () => {
                     await register(s);
                     return {};
                   })
