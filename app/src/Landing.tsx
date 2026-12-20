@@ -1,5 +1,6 @@
 import { Status } from "@fixwell/client";
 import type { ReactNode } from "react";
+import { Coin, CoinScene } from "./Coins.tsx";
 import { Quotes } from "./PriceGuard.tsx";
 import type { Market } from "./state.ts";
 import { ageAt, eur, rate, usd } from "./ui.tsx";
@@ -106,7 +107,19 @@ export function Landing({ market, signedIn, busy, onDemo }: Props) {
             </p>
           )}
         </div>
-        <LiveRate market={market} />
+        <div className="hero-art">
+          <CoinScene />
+          <LiveRate market={market} />
+        </div>
+      </section>
+
+      <section className="swap">
+        <Coin kind="usdc" />
+        <div>
+          <p className="eyebrow">At delivery</p>
+          <h2>USDC and EURC change hands in one transaction, or neither does</h2>
+        </div>
+        <Coin kind="eurc" />
       </section>
 
       <section className="steps">
