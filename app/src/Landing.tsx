@@ -97,7 +97,14 @@ export function Landing({ market, signedIn, busy, onDemo }: Props) {
                 Try it with two demo companies
               </Go>
             )}
-            <a className="button plain" href="#preview">
+            <a
+              className="button plain"
+              href="#preview"
+              onClick={(e) => {
+                e.preventDefault();
+                document.getElementById("preview")?.scrollIntoView();
+              }}
+            >
               See a real trade
             </a>
           </div>
@@ -191,7 +198,8 @@ export function Landing({ market, signedIn, busy, onDemo }: Props) {
 
 function LiveRate({ market }: { market: Market | undefined }) {
   const price = market?.price;
-  const cost = price && 100_000n * price.rate;
+  // Priced at the rate as shown, so the two numbers agree.
+  const cost = price && 100_000n * ((price.rate / 100n) * 100n);
   return (
     <aside className="box live-rate">
       <Star className="corner" />

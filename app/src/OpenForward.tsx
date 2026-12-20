@@ -181,7 +181,12 @@ function NextStep(props: Props) {
   }
 
   if (leg.delivered) {
-    return <p>You have delivered. The other side&apos;s deadline is {relative(deliverBy, now)}.</p>;
+    return (
+      <p>
+        You have delivered. Waiting for the other side, whose deadline is {relative(deliverBy, now)}
+        .
+      </p>
+    );
   }
 
   const due = side === Side.Buyer ? usd(forward.usdc_amount) : eur(terms.notional);
@@ -205,6 +210,9 @@ function NextStep(props: Props) {
     );
   return (
     <>
+      {other.delivered && (
+        <p className="good">The other side has delivered. Yours settles the forward.</p>
+      )}
       <p>
         {short
           ? "Your free balance does not cover this delivery. Deposit more first."
