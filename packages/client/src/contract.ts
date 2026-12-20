@@ -18,7 +18,17 @@ import {
 import type { Deployment } from "./network.ts";
 import { instructionMessage, type PqKey } from "./pq.ts";
 import { SPEC } from "./spec.ts";
-import type { Account, Balance, Config, Fixing, Forward, MarginCall, PqProof, Price, Terms } from "./types.ts";
+import type {
+  Account,
+  Balance,
+  Config,
+  Fixing,
+  Forward,
+  MarginCall,
+  PqProof,
+  Price,
+  Terms,
+} from "./types.ts";
 
 export const spec = new sc.Spec(SPEC);
 
@@ -205,6 +215,8 @@ export class FixwellClient {
 
   // ---- Views ----
 
+  contractScVal = () => nativeToScVal(this.net.contract, { type: "address" });
+
   config = () => this.#view<Config>("config");
   price = () => this.#view<Price>("price");
   owed = () => this.#view<Balance>("owed");
@@ -319,11 +331,9 @@ export class FixwellClient {
 
   mark = (signer: TxSigner, id: bigint) =>
     this.#permissionless<MarginCall | undefined>(signer, "mark", id);
-  liquidate = (signer: TxSigner, id: bigint) =>
-    this.#permissionless<void>(signer, "liquidate", id);
+  liquidate = (signer: TxSigner, id: bigint) => this.#permissionless<void>(signer, "liquidate", id);
   fix = (signer: TxSigner, id: bigint) => this.#permissionless<Fixing>(signer, "fix", id);
-  closeOut = (signer: TxSigner, id: bigint) =>
-    this.#permissionless<void>(signer, "close_out", id);
+  closeOut = (signer: TxSigner, id: bigint) => this.#permissionless<void>(signer, "close_out", id);
 
   /** The ML-DSA proof that settles one side. It can be made offline and relayed. */
   signDelivery(key: PqKey, account: bigint, id: bigint, fixingRate: bigint): PqProof {

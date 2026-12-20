@@ -1,6 +1,7 @@
 import { StrKey } from "@stellar/stellar-sdk";
 
 import { depositAddress } from "./contract.ts";
+import { fromHex, toHex } from "./hex.ts";
 
 export const STELLAR_DOMAIN = 27;
 /** CCTP finality threshold for a standard transfer. */
@@ -14,8 +15,7 @@ export interface BurnArguments {
   hookData: `0x${string}`;
 }
 
-const hex = (bytes: Uint8Array): `0x${string}` =>
-  `0x${Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("")}`;
+const hex = (bytes: Uint8Array): `0x${string}` => `0x${toHex(bytes)}`;
 
 /**
  * Arguments for `depositForBurnWithHook` on the source chain that fund a
@@ -38,9 +38,6 @@ export interface AttestedMessage {
   attestation: Uint8Array;
 }
 
-const bytes = (text: string) =>
-  Uint8Array.from(text.replace(/^0x/, "").match(/../g) ?? [], (b) => parseInt(b, 16));
-
 /** Circle's attestation for a burn, or undefined while it is pending. */
 export async function attestation(
   irisUrl: string,
@@ -57,5 +54,5 @@ export async function attestation(
   };
   const found = messages?.[0];
   if (found?.status !== "complete") return undefined;
-  return { message: bytes(found.message), attestation: bytes(found.attestation) };
+  return { message: fromHex(found.message), attestation: fromHex(found.attestation) };
 }

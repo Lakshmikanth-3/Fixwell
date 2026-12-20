@@ -91,9 +91,7 @@ export interface PqProof {
   sig: Uint8Array;
 }
 
-export type FeedAsset =
-  | { tag: "Other"; values: [string] }
-  | { tag: "Stellar"; values: [string] };
+export type FeedAsset = { tag: "Other"; values: [string] } | { tag: "Stellar"; values: [string] };
 
 export interface Source {
   name: string;

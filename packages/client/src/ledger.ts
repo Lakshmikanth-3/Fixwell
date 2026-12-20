@@ -1,6 +1,7 @@
 import { sha256 } from "@noble/hashes/sha2.js";
 import { xdr } from "@stellar/stellar-sdk";
 
+import { toHex } from "./hex.ts";
 import type { Deployment } from "./network.ts";
 
 export interface LedgerClose {
@@ -9,9 +10,6 @@ export interface LedgerClose {
   /** Close time in milliseconds since 1970 (CAP-88). */
   closeTimeMs: bigint;
 }
-
-const hex = (bytes: Uint8Array) =>
-  Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 
 const fromBase64 = (text: string) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 
@@ -23,7 +21,7 @@ const fromBase64 = (text: string) => Uint8Array.from(atob(text), (c) => c.charCo
  */
 export function decodeLedgerClose(headerXdr: string, expectedHash: string): LedgerClose {
   const bytes = fromBase64(headerXdr);
-  const hash = hex(sha256(bytes));
+  const hash = toHex(sha256(bytes));
   if (hash !== expectedHash) throw new Error("Ledger header does not match the ledger hash");
   const header = xdr.LedgerHeader.fromXDR(bytes);
   const ext = header.scpValue.ext;
