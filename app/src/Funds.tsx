@@ -214,7 +214,6 @@ function Cctp({ holder }: { holder: Holder }) {
       <Field label="Burn transaction">
         <input
           required
-          placeholder="0x…"
           pattern="\s*0x[0-9a-fA-F]{64}\s*"
           value={hash}
           onChange={(e) => setHash(e.target.value)}

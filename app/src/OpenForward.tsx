@@ -256,7 +256,6 @@ function Margin({ id, forward, side, holder }: Props) {
         <input
           aria-label="USDC margin to add"
           inputMode="decimal"
-          placeholder="USDC"
           required
           value={added}
           onChange={(e) => setAdded(e.target.value)}
