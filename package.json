@@ -3,8 +3,13 @@
   "private": true,
   "type": "module",
   "license": "Apache-2.0",
-  "engines": { "node": ">=22.18" },
-  "workspaces": ["packages/*", "app"],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "workspaces": [
+    "packages/*",
+    "app"
+  ],
   "scripts": {
     "demo": "node scripts/demo.ts",
     "demo:default": "node scripts/demo.ts --default",
@@ -21,6 +26,8 @@
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
-    "typescript": "^5.9.0"
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.0",
+    "viem": "^2.58.14"
   }
 }
