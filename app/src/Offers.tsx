@@ -35,7 +35,7 @@ export function Offers() {
         <section className="box">
           <h2>Open offers</h2>
           {offers.length === 0 ? (
-            <Empty title="No offers right now">You can publish one on this page.</Empty>
+            <Empty title="No offers right now">{holder && "Publish one with the form."}</Empty>
           ) : (
             offers.map(({ id, forward }) => <Offer key={id} id={id} forward={forward} now={now} />)
           )}
@@ -46,7 +46,8 @@ export function Offers() {
             <NewOffer key={holder.id} holder={holder} />
           ) : (
             <p className="empty">
-              <a href="#/">Open an account</a> first.
+              You need an account for this. <a href="#/about">Try the two demo companies</a> or
+              connect a wallet.
             </p>
           )}
         </section>
@@ -55,19 +56,28 @@ export function Offers() {
   );
 }
 
+/** The demo has nobody else, so one person has to take both sides. */
+const DEMO_HINT: Record<string, string> = {
+  Importer: "To accept it, switch to the exporter at the top. ",
+  Exporter: "To accept it, switch to the importer at the top. ",
+};
+
 function Offer({ id, forward, now }: { id: bigint; forward: Forward; now: number }) {
   const { market, holder, busy, run } = useApp();
   const { terms } = forward;
   const makerBuys = terms.maker_side === Side.Buyer;
-  const side = makerBuys ? Side.Seller : Side.Buyer;
   const maker = makerBuys ? forward.buyer : forward.seller;
+  const mine = holder?.id === maker.account;
+  // Makers read their own offer from their own side, everybody else as the taker.
+  const buys = mine === makerBuys;
+  const side = buys ? Side.Buyer : Side.Seller;
   const taker = terms.taker ?? undefined;
   const spot = market.price?.rate;
 
   const accept = async () => {
     if (!holder?.key) return;
     const { session, key, id: account } = holder;
-    const ok = await run("Accepting", () =>
+    const ok = await run("Accepting the offer", "Offer accepted, the rate is locked", () =>
       client.accept(signerFor(session), key, account, id, terms),
     );
     if (ok) location.hash = "#/";
@@ -81,11 +91,11 @@ function Offer({ id, forward, now }: { id: bigint; forward: Forward; now: number
         </h3>
       </header>
       <div className="stats">
-        <Stat label="You deliver" note={makerBuys ? "EURC" : "USDC"}>
-          {amount(makerBuys ? terms.notional : forward.usdc_amount)}
+        <Stat label="You deliver" note={buys ? "USDC" : "EURC"}>
+          {amount(buys ? forward.usdc_amount : terms.notional)}
         </Stat>
-        <Stat label="You receive" note={makerBuys ? "USDC" : "EURC"}>
-          {amount(makerBuys ? forward.usdc_amount : terms.notional)}
+        <Stat label="You receive" note={buys ? "EURC" : "USDC"}>
+          {amount(buys ? terms.notional : forward.usdc_amount)}
         </Stat>
         <Stat label="Your margin" note="USDC">
           {amount(maker.margin)}
@@ -111,8 +121,11 @@ function Offer({ id, forward, now }: { id: bigint; forward: Forward; now: number
       </dl>
       <div className="next">
         <p>Offer ends {relative(Number(terms.offer_expiry), now)}.</p>
-        {holder?.id === maker.account ? (
-          <p>This is your offer.</p>
+        {mine ? (
+          <p>
+            This is your offer. {DEMO_HINT[holder!.session.label]}You can cancel it in{" "}
+            <a href="#/trades">My trades</a>.
+          </p>
         ) : taker !== undefined && taker !== holder?.id ? (
           <p>Reserved for account {taker.toString()}.</p>
         ) : (
@@ -134,7 +147,9 @@ function toLocalInput(ms: number): string {
 function NewOffer({ holder }: { holder: Holder }) {
   const { market, busy, run } = useApp();
   const { config, price } = market;
-  const [side, setSide] = useState<Side>(Side.Buyer);
+  const [side, setSide] = useState<Side>(
+    holder.session.label === "Exporter" ? Side.Seller : Side.Buyer,
+  );
   const [notional, setNotional] = useState("100");
   const [agreed, setAgreed] = useState(() => (price ? rate(price.rate) : ""));
   const [fixing, setFixing] = useState(() => toLocalInput(Date.now() + 5 * 60_000));
@@ -165,7 +180,7 @@ function NewOffer({ holder }: { holder: Holder }) {
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    void run("Publishing the offer", async () =>
+    void run("Publishing the offer", "Offer published", async () =>
       client.open(signerFor(holder.session), holder.key!, holder.id, terms()),
     );
   };
