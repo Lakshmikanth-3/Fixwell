@@ -21,7 +21,11 @@ export interface Holder {
 }
 
 /** Runs a transaction, reporting progress and failure, then refreshes. */
-export type Run = (label: string, send: () => Promise<{ hash?: string }>) => Promise<boolean>;
+export type Run = (
+  doing: string,
+  done: string,
+  send: () => Promise<{ hash?: string }>,
+) => Promise<boolean>;
 
 export interface AppState {
   market: Market;

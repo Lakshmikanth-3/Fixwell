@@ -33,6 +33,8 @@ export function OpenForward(props: Props) {
   const fixed = fixing[0]?.price.rate;
   const reference = fixed ?? price?.rate;
   const gain = reference && pnl(side, terms.notional, terms.rate, reference);
+  // From the fixing time on there are no margin calls.
+  const margined = status === Status.Active && now < Number(terms.fixing_time);
   const share = (bps: number) => (forward.usdc_amount * BigInt(bps)) / 10_000n;
   return (
     <article>
@@ -72,7 +74,7 @@ export function OpenForward(props: Props) {
           {amount(other.margin)}
         </Stat>
       </div>
-      {status === Status.Active && gain !== undefined && (
+      {margined && gain !== undefined && (
         <MarginHealth
           equity={leg.margin + (gain < 0n ? gain : 0n)}
           maintenance={share(config.maintenance_margin_bps)}
@@ -101,7 +103,8 @@ function NextStep(props: Props) {
   const fixFrom = Number(terms.fixing_time + market.config.fix_delay);
   const fixUntil = Number(terms.fixing_time + market.config.fix_window);
   const deliverBy = Number(terms.deliver_by);
-  const leg = side === Side.Buyer ? forward.buyer : forward.seller;
+  const [leg, other] =
+    side === Side.Buyer ? [forward.buyer, forward.seller] : [forward.seller, forward.buyer];
 
   if (status === Status.Offered) {
     const expired = now >= Number(terms.offer_expiry);
@@ -116,7 +119,11 @@ function NextStep(props: Props) {
           type="button"
           className="plain"
           disabled={busy || !key}
-          onClick={() => void run("Cancelling", () => client.cancel(signer, key!, account, id))}
+          onClick={() =>
+            void run("Cancelling the offer", "Offer cancelled", () =>
+              client.cancel(signer, key!, account, id),
+            )
+          }
         >
           Cancel offer
         </button>
@@ -135,7 +142,9 @@ function NextStep(props: Props) {
         <button
           type="button"
           disabled={busy}
-          onClick={() => void run("Closing out", () => client.closeOut(signer, id))}
+          onClick={() =>
+            void run("Closing out", "Forward closed out", () => client.closeOut(signer, id))
+          }
         >
           Close out
         </button>
@@ -160,7 +169,9 @@ function NextStep(props: Props) {
           <button
             type="button"
             disabled={busy}
-            onClick={() => void run("Recording the fixing", () => client.fix(signer, id))}
+            onClick={() =>
+              void run("Recording the fixing", "Fixing recorded", () => client.fix(signer, id))
+            }
           >
             Record fixing
           </button>
@@ -173,6 +184,7 @@ function NextStep(props: Props) {
     return <p>You have delivered. The other side&apos;s deadline is {relative(deliverBy, now)}.</p>;
   }
 
+  const due = side === Side.Buyer ? usd(forward.usdc_amount) : eur(terms.notional);
   const short =
     side === Side.Buyer
       ? holder.balance.usdc < forward.usdc_amount
@@ -180,20 +192,23 @@ function NextStep(props: Props) {
   // Delivery without a fixing is signed for rate 0.
   const fixingRate = forward.fixing[0]?.price.rate ?? 0n;
   const deliver = () =>
-    run("Delivering", () =>
-      client.deliver(signer, {
-        account,
-        id,
-        fixing_rate: fixingRate,
-        proof: client.signDelivery(key!, account, id, fixingRate),
-      }),
+    run(
+      "Delivering",
+      other.delivered ? "Both sides delivered, the forward is settled" : "You have delivered",
+      () =>
+        client.deliver(signer, {
+          account,
+          id,
+          fixing_rate: fixingRate,
+          proof: client.signDelivery(key!, account, id, fixingRate),
+        }),
     );
   return (
     <>
       <p>
         {short
           ? "Your free balance does not cover this delivery. Deposit more first."
-          : `Deliver with your ML-DSA signature. The deadline is ${relative(deliverBy, now)}.`}
+          : `Deliver ${due} with your ML-DSA signature. The deadline is ${relative(deliverBy, now)}.`}
       </p>
       <button type="button" disabled={busy || !key || short} onClick={() => void deliver()}>
         Deliver
@@ -210,7 +225,7 @@ function Margin({ id, forward, side, holder }: Props) {
   const call = forward.margin_call[0];
   const topUp = async (e: FormEvent) => {
     e.preventDefault();
-    const ok = await run("Adding margin", async () =>
+    const ok = await run("Adding margin", "Margin added", async () =>
       client.topUp(signer, holder.key!, holder.id, id, parseUnits(added)),
     );
     if (ok) setAdded("");
@@ -229,7 +244,9 @@ function Margin({ id, forward, side, holder }: Props) {
           <button
             type="button"
             disabled={busy}
-            onClick={() => void run("Liquidating", () => client.liquidate(signer, id))}
+            onClick={() =>
+              void run("Liquidating", "Forward liquidated", () => client.liquidate(signer, id))
+            }
           >
             Liquidate
           </button>
@@ -251,7 +268,11 @@ function Margin({ id, forward, side, holder }: Props) {
           type="button"
           className="plain"
           disabled={busy}
-          onClick={() => void run("Checking margin", () => client.mark(signer, id))}
+          onClick={() =>
+            void run("Checking margin", "Margin checked by the contract", () =>
+              client.mark(signer, id),
+            )
+          }
         >
           Check margin
         </button>
