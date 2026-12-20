@@ -10,9 +10,10 @@ import { Empty, PageTitle } from "./ui.tsx";
 export function Trades({ holder, at }: { holder: Holder; at: string | undefined }) {
   const { market } = useApp();
   const { finished } = ownForwards(market, holder.id);
-  // "#/trades/funds" goes straight to the balances.
+  // "#/trades/withdraw" goes straight to that form.
+  const tab = at === "withdraw" ? at : "deposit";
   useEffect(() => {
-    if (at) document.getElementById(at)?.scrollIntoView();
+    if (at) document.getElementById("funds")?.scrollIntoView();
   }, [at]);
   return (
     <>
@@ -23,7 +24,7 @@ export function Trades({ holder, at }: { holder: Holder; at: string | undefined 
       <section>
         <OpenTrades holder={holder} />
       </section>
-      <Funds holder={holder} />
+      <Funds key={tab} holder={holder} start={tab} />
       {finished.length > 0 && (
         <section className="box">
           <h2>History</h2>

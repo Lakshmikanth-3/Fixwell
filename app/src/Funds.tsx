@@ -22,8 +22,8 @@ const TABS: { value: Tab; text: string }[] = [
   { value: "cctp", text: "From another chain" },
 ];
 
-export function Funds({ holder }: { holder: Holder }) {
-  const [tab, setTab] = useState<Tab>("deposit");
+export function Funds({ holder, start }: { holder: Holder; start: Tab }) {
+  const [tab, setTab] = useState<Tab>(start);
   return (
     <section className="box" id="funds">
       <h2>Balances in Fixwell</h2>
@@ -93,7 +93,7 @@ function Deposit({ holder }: { holder: Holder }) {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const ok = await run("Depositing", async () =>
+    const ok = await run("Depositing", "Deposit credited", async () =>
       client.deposit(signerFor(holder.session), net[code].contract, holder.id, parseUnits(amount)),
     );
     if (ok) setAmount("");
@@ -127,7 +127,7 @@ function Withdraw({ holder }: { holder: Holder }) {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const ok = await run("Withdrawing", async () =>
+    const ok = await run("Withdrawing", "Withdrawal sent", async () =>
       client.withdraw(signerFor(holder.session), holder.key!, {
         account: holder.id,
         token: net[code].contract,
@@ -168,7 +168,7 @@ function Cctp({ holder }: { holder: Holder }) {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const ok = await run("Completing the transfer", async () => {
+    const ok = await run("Completing the transfer", "Transfer credited", async () => {
       const attested = await attestation(IRIS_URL, Number(domain), hash.trim());
       if (!attested) throw new Error("Circle has not attested this burn yet. Try again shortly.");
       const { message, attestation: signature } = attested;

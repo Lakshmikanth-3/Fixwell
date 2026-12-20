@@ -8,7 +8,7 @@ const TEXTS: Record<Step, { title: string; about: string; action: string; href: 
     title: "Deposit funds",
     about: "USDC for the margin, and the currency you will deliver.",
     action: "Deposit",
-    href: "#/trades/funds",
+    href: "#/trades/deposit",
   },
   agree: {
     title: "Agree a rate",
@@ -38,9 +38,12 @@ const TEXTS: Record<Step, { title: string; about: string; action: string; href: 
     title: "Withdraw",
     about: "Your currency and what is left of your margin are free. You can also trade again.",
     action: "Withdraw funds",
-    href: "#/trades/funds",
+    href: "#/trades/withdraw",
   },
 };
+
+/** Steps that make sense again at any time. */
+const REPEATABLE: Step[] = ["deposit", "agree"];
 
 const STATES = {
   done: <Badge tone="good">Done</Badge>,
@@ -68,9 +71,11 @@ export function StepRail({ holder }: { holder: Holder }) {
               </h3>
               <p>{(i === at && about && situation(step, about, now)) || text.about}</p>
             </div>
-            <a className={i === at ? "button" : "button plain"} href={text.href}>
-              {text.action}
-            </a>
+            {(i === at || (i < at && REPEATABLE.includes(step))) && (
+              <a className={i === at ? "button" : "button plain"} href={text.href}>
+                {text.action}
+              </a>
+            )}
           </li>
         );
       })}
