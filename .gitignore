@@ -1,0 +1,12 @@
+target/
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+*.key
+*.secret
+.demo/
+test_snapshots/
+proptest-regressions/
+*.tsbuildinfo
