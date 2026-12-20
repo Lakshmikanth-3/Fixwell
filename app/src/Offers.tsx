@@ -3,8 +3,21 @@ import { type FormEvent, useState } from "react";
 import { type Forward, ONE, parseUnits, pnl, Side, Status, type Terms } from "@fixwell/client";
 import { client, signerFor } from "./session.ts";
 import { type Holder, useApp, useNow } from "./state.ts";
-import { eur, Field, rate, relative, sideVerb, Signed, Time, usd } from "./ui.tsx";
-import { Exchange } from "./visuals.tsx";
+import {
+  amount,
+  Empty,
+  eur,
+  Field,
+  PageTitle,
+  rate,
+  relative,
+  Segmented,
+  sideVerb,
+  Signed,
+  Stat,
+  Time,
+  usd,
+} from "./ui.tsx";
 
 export function Offers() {
   const { market, holder } = useApp();
@@ -13,30 +26,32 @@ export function Offers() {
     ({ forward: f }) => f.status === Status.Offered && Number(f.terms.offer_expiry) > now,
   );
   return (
-    <div className="columns">
-      <section>
-        <h2>Open offers</h2>
-        {offers.length === 0 ? (
-          <p className="empty">No offers right now.</p>
-        ) : (
-          <div className="cards">
-            {offers.map(({ id, forward }) => (
-              <Offer key={id} id={id} forward={forward} now={now} />
-            ))}
-          </div>
-        )}
-      </section>
-      <section>
-        <h2>Make an offer</h2>
-        {holder ? (
-          <NewOffer key={holder.id} holder={holder} />
-        ) : (
-          <p className="empty">
-            <a href="#/">Open an account</a> first.
-          </p>
-        )}
-      </section>
-    </div>
+    <>
+      <PageTitle title="Offers">
+        Take a rate somebody has offered, or offer your own. Both sides post{" "}
+        {market.config.initial_margin_bps / 100}% margin in USDC.
+      </PageTitle>
+      <div className="columns">
+        <section className="box">
+          <h2>Open offers</h2>
+          {offers.length === 0 ? (
+            <Empty title="No offers right now">You can publish one on this page.</Empty>
+          ) : (
+            offers.map(({ id, forward }) => <Offer key={id} id={id} forward={forward} now={now} />)
+          )}
+        </section>
+        <section className="box">
+          <h2>Make an offer</h2>
+          {holder ? (
+            <NewOffer key={holder.id} holder={holder} />
+          ) : (
+            <p className="empty">
+              <a href="#/">Open an account</a> first.
+            </p>
+          )}
+        </section>
+      </div>
+    </>
   );
 }
 
@@ -65,10 +80,18 @@ function Offer({ id, forward, now }: { id: bigint; forward: Forward; now: number
           You {sideVerb(side).toLowerCase()} {eur(terms.notional)} at {rate(terms.rate)}
         </h3>
       </header>
-      <Exchange forward={forward} side={side} />
+      <div className="stats">
+        <Stat label="You deliver" note={makerBuys ? "EURC" : "USDC"}>
+          {amount(makerBuys ? terms.notional : forward.usdc_amount)}
+        </Stat>
+        <Stat label="You receive" note={makerBuys ? "USDC" : "EURC"}>
+          {amount(makerBuys ? forward.usdc_amount : terms.notional)}
+        </Stat>
+        <Stat label="Your margin" note="USDC">
+          {amount(maker.margin)}
+        </Stat>
+      </div>
       <dl>
-        <dt>Margin you post</dt>
-        <dd>{usd(maker.margin)}</dd>
         <dt>Fixing time</dt>
         <dd>
           <Time seconds={terms.fixing_time} />
@@ -79,7 +102,7 @@ function Offer({ id, forward, now }: { id: bigint; forward: Forward; now: number
         </dd>
         {spot !== undefined && (
           <>
-            <dt>Against spot {rate(spot)}</dt>
+            <dt>Gain against spot {rate(spot)}, USDC</dt>
             <dd>
               <Signed value={pnl(side, terms.notional, terms.rate, spot)} />
             </dd>
@@ -149,13 +172,16 @@ function NewOffer({ holder }: { holder: Holder }) {
 
   return (
     <form onSubmit={submit}>
+      <Segmented<Side>
+        label="I want to"
+        value={side}
+        options={[
+          { value: Side.Buyer, text: "Buy euros" },
+          { value: Side.Seller, text: "Sell euros" },
+        ]}
+        onChange={setSide}
+      />
       <div className="pair">
-        <Field label="I want to">
-          <select value={side} onChange={(e) => setSide(Number(e.target.value) as Side)}>
-            <option value={Side.Buyer}>Buy euros</option>
-            <option value={Side.Seller}>Sell euros</option>
-          </select>
-        </Field>
         <Field label="Amount, EURC">
           <input
             inputMode="decimal"
@@ -164,8 +190,6 @@ function NewOffer({ holder }: { holder: Holder }) {
             onChange={(e) => setNotional(e.target.value)}
           />
         </Field>
-      </div>
-      <div className="pair">
         <Field
           label="Rate, USDC per EURC"
           hint={price ? `Market ${rate(price.rate)}` : "No market price right now"}
@@ -177,6 +201,8 @@ function NewOffer({ holder }: { holder: Holder }) {
             onChange={(e) => setAgreed(e.target.value)}
           />
         </Field>
+      </div>
+      <div className="pair">
         <Field label="Fixing time">
           <input
             type="datetime-local"
@@ -185,8 +211,6 @@ function NewOffer({ holder }: { holder: Holder }) {
             onChange={(e) => setFixing(e.target.value)}
           />
         </Field>
-      </div>
-      <div className="pair">
         <Field
           label="Minutes to deliver"
           hint={`After the fixing window of ${config.fix_window / 60n} min`}
@@ -199,10 +223,10 @@ function NewOffer({ holder }: { holder: Holder }) {
             onChange={(e) => setMinutes(e.target.value)}
           />
         </Field>
-        <Field label="Only for account number" hint="Empty: anybody can accept">
-          <input type="number" min={1} value={taker} onChange={(e) => setTaker(e.target.value)} />
-        </Field>
       </div>
+      <Field label="Only for account number" hint="Empty: anybody can accept">
+        <input type="number" min={1} value={taker} onChange={(e) => setTaker(e.target.value)} />
+      </Field>
       {cost !== undefined && (
         <p className="hint">
           You will {side === Side.Buyer ? "pay" : "receive"} {usd(cost)}. Publishing locks{" "}

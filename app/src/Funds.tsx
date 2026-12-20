@@ -11,25 +11,31 @@ import {
 } from "@fixwell/client";
 import { client, net, signerFor } from "./session.ts";
 import { type Holder, useApp } from "./state.ts";
-import { Copy, eur, Field, usd } from "./ui.tsx";
+import { amount as money, Copy, eur, Field, Segmented, Stat, usd } from "./ui.tsx";
 
 type Code = "usdc" | "eurc";
 
-const TABS = { deposit: "Deposit", withdraw: "Withdraw", cctp: "From another chain" };
-type Tab = keyof typeof TABS;
+type Tab = "deposit" | "withdraw" | "cctp";
+const TABS: { value: Tab; text: string }[] = [
+  { value: "deposit", text: "Deposit" },
+  { value: "withdraw", text: "Withdraw" },
+  { value: "cctp", text: "From another chain" },
+];
 
 export function Funds({ holder }: { holder: Holder }) {
   const [tab, setTab] = useState<Tab>("deposit");
   return (
-    <section>
-      <h2>Funds</h2>
-      <div className="tabs">
-        {(Object.keys(TABS) as Tab[]).map((t) => (
-          <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)}>
-            {TABS[t]}
-          </button>
-        ))}
+    <section className="box" id="funds">
+      <h2>Balances in Fixwell</h2>
+      <div className="stats">
+        <Stat label="Free USDC" note="for margin and delivery">
+          {money(holder.balance.usdc)}
+        </Stat>
+        <Stat label="Free EURC" note="for delivery">
+          {money(holder.balance.eurc)}
+        </Stat>
       </div>
+      <Segmented<Tab> label="Move funds" value={tab} options={TABS} onChange={setTab} />
       {tab === "deposit" && <Deposit holder={holder} />}
       {tab === "withdraw" && <Withdraw holder={holder} />}
       {tab === "cctp" && <Cctp holder={holder} />}

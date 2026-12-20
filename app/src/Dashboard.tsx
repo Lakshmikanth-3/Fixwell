@@ -1,126 +1,55 @@
-import { type Forward, isFinished, pnl, Side, sideOf, Status } from "@fixwell/client";
-import { Funds } from "./Funds.tsx";
-import { OpenForward } from "./OpenForward.tsx";
-import { PriceGuard } from "./PriceGuard.tsx";
+import { Status } from "@fixwell/client";
 import { type Holder, useApp } from "./state.ts";
-import { Badge, eur, rate, sideVerb, Signed, STATUS, Time, usd } from "./ui.tsx";
+import { StepRail } from "./StepRail.tsx";
+import { ownForwards } from "./steps.ts";
+import { MissingKey, OpenTrades } from "./Trades.tsx";
+import { amount, PageTitle, Stat } from "./ui.tsx";
 
-export type Entry = { id: bigint; forward: Forward; side: Side };
+const INTRO: Record<string, string> = {
+  Importer: "You owe euros later and hold dollars. Lock what they will cost you.",
+  Exporter: "You will be paid in euros and want dollars. Lock what they will be worth.",
+};
 
 export function Dashboard({ holder }: { holder: Holder }) {
   const { market } = useApp();
-  const mine = market.forwards
-    .map(({ id, forward }) => ({ id, forward, side: sideOf(forward, holder.id) }))
-    .filter((e): e is Entry => e.side !== undefined)
-    .reverse();
-  const open = mine
-    .filter((e) => !isFinished(e.forward))
-    .sort((a, b) => Number(a.forward.terms.fixing_time - b.forward.terms.fixing_time));
-  const finished = mine.filter((e) => isFinished(e.forward));
-  const spot = market.price?.rate;
-
-  const nextFixing = open.find((e) => e.forward.status === Status.Active);
-  const legs = open.map((e) => (e.side === Side.Buyer ? e.forward.buyer : e.forward.seller));
-  const margin = legs.reduce((sum, leg) => sum + leg.margin, 0n);
+  const { label } = holder.session;
+  const { open, finished } = ownForwards(market, holder.id);
   const locked = open.filter((e) => e.forward.status !== Status.Offered);
-  const total =
-    spot === undefined
-      ? undefined
-      : locked.reduce(
-          (sum, { forward: f, side }) => sum + pnl(side, f.terms.notional, f.terms.rate, spot),
-          0n,
-        );
-
   return (
     <>
-      {!holder.key && (
+      <PageTitle title={label in INTRO ? `${label} dashboard` : "Your dashboard"}>
+        {INTRO[label] ?? "Lock a rate today and swap both currencies on a future date."} Your
+        progress is read from the chain.
+      </PageTitle>
+      <MissingKey holder={holder} />
+      {!market.price && (
         <p className="warning">
-          This browser does not have the ML-DSA key of account {holder.id.toString()}. You can look,
-          but not trade or withdraw.
+          The price guard gives no price right now, so nothing can be fixed or liquidated.{" "}
+          {market.priceError}
         </p>
       )}
-      <section className="figures">
-        <div>
-          <span>Free USDC</span>
-          <strong className="usd">{usd(holder.balance.usdc)}</strong>
+      <section className="box">
+        <h2>Your steps</h2>
+        <div className="stats">
+          <Stat label="Free USDC" note="in Fixwell">
+            {amount(holder.balance.usdc)}
+          </Stat>
+          <Stat label="Free EURC" note="in Fixwell">
+            {amount(holder.balance.eurc)}
+          </Stat>
+          <Stat label="Locked forwards" note={`${open.length} open, ${finished.length} finished`}>
+            {locked.length}
+          </Stat>
+          <Stat label="Network" note={`Account ${holder.id}`}>
+            Stellar testnet
+          </Stat>
         </div>
-        <div>
-          <span>Free EURC</span>
-          <strong className="eur">{eur(holder.balance.eurc)}</strong>
-        </div>
-        <div>
-          <span>Margin posted</span>
-          <strong>{usd(margin)}</strong>
-        </div>
-        <div>
-          <span>Gain against spot</span>
-          <strong>{total === undefined ? "No price" : <Signed value={total} />}</strong>
-        </div>
-        <div>
-          <span>Next fixing</span>
-          <strong>
-            {nextFixing ? <Time seconds={nextFixing.forward.terms.fixing_time} /> : "None"}
-          </strong>
-        </div>
+        <StepRail holder={holder} />
       </section>
-
       <section>
-        <h2>Open forwards</h2>
-        {open.length === 0 ? (
-          <p className="box empty">
-            Nothing open. <a href="#/offers">Make or accept an offer</a> to lock a rate.
-          </p>
-        ) : (
-          <div className="cards">
-            {open.map((e) => (
-              <OpenForward key={e.id} {...e} holder={holder} />
-            ))}
-          </div>
-        )}
+        <h2>Your open trades</h2>
+        <OpenTrades holder={holder} />
       </section>
-
-      <div className="columns">
-        <Funds holder={holder} />
-        <PriceGuard />
-      </div>
-
-      {finished.length > 0 && (
-        <section className="box">
-          <h2>History</h2>
-          <div className="scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Forward</th>
-                  <th>Trade</th>
-                  <th>Agreed rate</th>
-                  <th>Fixing</th>
-                  <th>Result</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {finished.map(({ id, forward: f, side }) => (
-                  <tr key={id}>
-                    <td>{id.toString()}</td>
-                    <td>
-                      {sideVerb(side)} {eur(f.terms.notional)}
-                    </td>
-                    <td>{rate(f.terms.rate)}</td>
-                    <td>{f.fixing[0] ? rate(f.fixing[0].price.rate) : "None"}</td>
-                    <td>
-                      <Badge tone={STATUS[f.status].tone}>{STATUS[f.status].text}</Badge>
-                    </td>
-                    <td>
-                      <a href={`#/proof/${id}`}>Proof</a>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
     </>
   );
 }

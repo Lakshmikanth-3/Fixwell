@@ -1,45 +1,90 @@
 import { type FormEvent, useState } from "react";
 
 import { parseUnits, pnl, Side, Status } from "@fixwell/client";
-import type { Entry } from "./Dashboard.tsx";
 import { client, signerFor } from "./session.ts";
 import { type Holder, useApp, useNow } from "./state.ts";
-import { Badge, eur, rate, relative, sideVerb, Signed, STATUS, usd } from "./ui.tsx";
-import { Exchange, Lifecycle } from "./visuals.tsx";
+import type { Entry } from "./steps.ts";
+import {
+  amount,
+  Badge,
+  eur,
+  rate,
+  relative,
+  sideVerb,
+  Signed,
+  Stat,
+  STATUS,
+  Time,
+  usd,
+} from "./ui.tsx";
+import { Lifecycle, MarginHealth } from "./visuals.tsx";
 
 type Props = Entry & { holder: Holder };
 
 export function OpenForward(props: Props) {
   const { id, forward, side } = props;
   const { market } = useApp();
+  const now = useNow();
+  const { config, price } = market;
   const { terms, fixing, status } = forward;
+  const buys = side === Side.Buyer;
+  const leg = buys ? forward.buyer : forward.seller;
+  const other = buys ? forward.seller : forward.buyer;
   const fixed = fixing[0]?.price.rate;
-  const reference = fixed ?? market.price?.rate;
+  const reference = fixed ?? price?.rate;
+  const gain = reference && pnl(side, terms.notional, terms.rate, reference);
+  const share = (bps: number) => (forward.usdc_amount * BigInt(bps)) / 10_000n;
   return (
     <article>
       <header>
-        <h3>
-          {sideVerb(side)} {eur(terms.notional)} at {rate(terms.rate)}
-        </h3>
-        <Badge tone={STATUS[status].tone}>{STATUS[status].text}</Badge>
+        <div>
+          <h3>
+            Forward {id.toString()}
+            <Badge tone={STATUS[status].tone}>{STATUS[status].text}</Badge>
+            <Badge tone="quiet">You {sideVerb(side).toLowerCase()} euros</Badge>
+          </h3>
+          <p>
+            {eur(terms.notional)} for {usd(forward.usdc_amount)} at {rate(terms.rate)}
+          </p>
+        </div>
+        <div className="when">
+          <span className="label">Fixing</span>
+          <strong>
+            <Time seconds={terms.fixing_time} />
+          </strong>
+          <small>{relative(Number(terms.fixing_time), now)}</small>
+        </div>
       </header>
-      <Exchange forward={forward} side={side} />
-      <Lifecycle forward={forward} />
-      {status !== Status.Offered && reference !== undefined && (
-        <dl>
-          <dt>
-            Against {fixed === undefined ? "spot" : "fixing"} {rate(reference)}
-          </dt>
-          <dd>
-            <Signed value={pnl(side, terms.notional, terms.rate, reference)} />
-          </dd>
-        </dl>
+      <div className="stats">
+        <Stat
+          label={fixed === undefined ? "Gain against spot" : "Gain against fixing"}
+          note={reference === undefined ? "No price right now" : `USDC, at ${rate(reference)}`}
+        >
+          {gain === undefined ? "–" : <Signed value={gain} />}
+        </Stat>
+        <Stat label="You deliver" note={buys ? "USDC" : "EURC"}>
+          {amount(buys ? forward.usdc_amount : terms.notional)}
+        </Stat>
+        <Stat label="Your margin" note="USDC posted">
+          {amount(leg.margin)}
+        </Stat>
+        <Stat label="Their margin" note={other.account === 0n ? "Nobody yet" : "USDC posted"}>
+          {amount(other.margin)}
+        </Stat>
+      </div>
+      {status === Status.Active && gain !== undefined && (
+        <MarginHealth
+          equity={leg.margin + (gain < 0n ? gain : 0n)}
+          maintenance={share(config.maintenance_margin_bps)}
+          initial={share(config.initial_margin_bps)}
+        />
       )}
+      <Lifecycle forward={forward} />
       <div className="next">
         <NextStep {...props} />
       </div>
       <footer>
-        <a href={`#/proof/${id}`}>Full record of forward {id.toString()}</a>
+        <a href={`#/proof/${id}`}>Full record and transactions</a>
       </footer>
     </article>
   );
@@ -160,15 +205,15 @@ function NextStep(props: Props) {
 function Margin({ id, forward, side, holder }: Props) {
   const { busy, run } = useApp();
   const now = useNow();
-  const [amount, setAmount] = useState("");
+  const [added, setAdded] = useState("");
   const signer = signerFor(holder.session);
   const call = forward.margin_call[0];
   const topUp = async (e: FormEvent) => {
     e.preventDefault();
     const ok = await run("Adding margin", async () =>
-      client.topUp(signer, holder.key!, holder.id, id, parseUnits(amount)),
+      client.topUp(signer, holder.key!, holder.id, id, parseUnits(added)),
     );
-    if (ok) setAmount("");
+    if (ok) setAdded("");
   };
   return (
     <>
@@ -196,8 +241,8 @@ function Margin({ id, forward, side, holder }: Props) {
           inputMode="decimal"
           placeholder="USDC"
           required
-          value={amount}
-          onChange={(e) => setAmount(e.target.value)}
+          value={added}
+          onChange={(e) => setAdded(e.target.value)}
         />
         <button type="submit" className="plain" disabled={busy || !holder.key}>
           Add margin
