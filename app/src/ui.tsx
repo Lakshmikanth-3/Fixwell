@@ -69,6 +69,12 @@ export function relative(seconds: number, now: number): string {
   return diff >= 0 ? `in ${n} ${unit}` : `${n} ${unit} ago`;
 }
 
+/** How long before a fixing time a price was published. */
+export function ageAt(published: bigint, fixingTime: bigint): string {
+  if (published === fixingTime) return "at fixing time";
+  return relative(Number(published), Number(fixingTime)).replace("ago", "before");
+}
+
 const short = (text: string) => `${text.slice(0, 6)}…${text.slice(-6)}`;
 
 export function TxLink({ hash, children }: { hash: string; children?: ReactNode }) {

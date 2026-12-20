@@ -12,7 +12,7 @@ import {
 import { Quotes } from "./PriceGuard.tsx";
 import { client, net } from "./session.ts";
 import { useApp } from "./state.ts";
-import { Badge, eur, rate, relative, STATUS, Time, TxLink, usd } from "./ui.tsx";
+import { ageAt, Badge, eur, rate, STATUS, Time, TxLink, usd } from "./ui.tsx";
 import { Lifecycle, QuoteSpread } from "./visuals.tsx";
 
 type Loaded<T> = { value: T } | { error: string } | undefined;
@@ -105,15 +105,11 @@ function FixingRecord({ forward }: { forward: Forward }) {
       </section>
     );
   }
-  const asOf = Number(fixing.price.as_of);
   return (
     <section>
       <h2>Fixing</h2>
       <QuoteSpread price={fixing.price} bandBps={market.config.guard.max_deviation_bps} />
-      <Quotes
-        price={fixing.price}
-        age={(q) => relative(Number(q.timestamp), asOf).replace("ago", "before")}
-      />
+      <Quotes price={fixing.price} age={(q) => ageAt(q.timestamp, fixing.price.as_of)} />
       <p className="hint">
         Ages count back from the fixing time. Later prices are ignored, so the result does not
         depend on who recorded it, or when.
