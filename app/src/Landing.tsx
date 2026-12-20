@@ -24,14 +24,16 @@ export function Landing({ market, signedIn, busy, onDemo }: Props) {
           <div className="actions">
             {signedIn ? (
               <a className="button" href="#/">
-                Open your treasury
+                Open your dashboard
               </a>
             ) : (
               <button type="button" onClick={onDemo} disabled={busy}>
                 Try it with two demo companies
               </button>
             )}
-            <a href="#preview">See a real trade</a>
+            <a className="button plain" href="#preview">
+              See a real trade
+            </a>
           </div>
           {!signedIn && (
             <p className="small">
@@ -79,13 +81,13 @@ function LiveRate({ market }: { market: Market | undefined }) {
   const price = market?.price;
   const cost = price && 100_000n * price.rate;
   return (
-    <aside className="live-rate">
-      <span>1 EURC costs now</span>
+    <aside className="box live-rate">
+      <span className="label">1 EURC costs now</span>
       <strong>{price ? rate(price.rate) : market ? "No price" : "…"}</strong>
       <span>USDC, median of {price ? price.quotes.length : 3} feeds on Stellar</span>
       {cost !== undefined && (
         <p>
-          <span className="eur">100,000.00 EURC</span> is <span className="usd">{usd(cost)}</span>
+          <strong>100,000.00 EURC</strong> is <strong>{usd(cost)}</strong>
         </p>
       )}
     </aside>
@@ -104,11 +106,10 @@ function Preview({ market }: { market: Market | undefined }) {
       ) : !example || !fixing ? (
         <p className="empty">No trade has settled yet.</p>
       ) : (
-        <div className="panel">
+        <div className="box">
           <header>
             <h3>
-              <span className="eur">{eur(example.forward.terms.notional)}</span> for{" "}
-              <span className="usd">{usd(example.forward.usdc_amount)}</span>
+              {eur(example.forward.terms.notional)} for {usd(example.forward.usdc_amount)}
             </h3>
             <a href={`#/proof/${example.id}`}>Check the proof</a>
           </header>

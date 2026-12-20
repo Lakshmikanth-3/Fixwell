@@ -10,7 +10,7 @@ export function Welcome(props: {
   const { session, checked, busy, onRegister } = props;
   if (!checked) return <p className="empty">Looking up your account…</p>;
   return (
-    <section className="welcome">
+    <section className="box welcome">
       <h1>Open your account</h1>
       <p>
         This creates a post-quantum ML-DSA key in this browser. Every trade, withdrawal and

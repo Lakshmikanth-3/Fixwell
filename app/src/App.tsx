@@ -4,6 +4,8 @@ import { Dashboard } from "./Dashboard.tsx";
 import { Landing } from "./Landing.tsx";
 import { Offers } from "./Offers.tsx";
 import { Proof } from "./Proof.tsx";
+import { ProofIndex } from "./ProofIndex.tsx";
+import { RefusalRoom } from "./RefusalRoom.tsx";
 import {
   client,
   connectWallet,
@@ -16,7 +18,8 @@ import {
   type Session,
 } from "./session.ts";
 import { AppContext, type Run, useChain } from "./state.ts";
-import { rate, TxLink } from "./ui.tsx";
+import { Trades } from "./Trades.tsx";
+import { rate, Segmented, TxLink } from "./ui.tsx";
 import { Welcome } from "./Welcome.tsx";
 
 type Notice = { tone: "busy" | "good" | "bad"; text: string; hash?: string | undefined };
@@ -30,6 +33,12 @@ function useHash(): string {
   }, []);
   return hash.replace(/^#\/?/, "");
 }
+
+const SIGNED_IN = [
+  ["", "Dashboard"],
+  ["offers", "Offers"],
+  ["trades", "My trades"],
+] as const;
 
 export function App() {
   const route = useHash();
@@ -99,50 +108,66 @@ export function App() {
   const [page, param] = route.split("/");
   // "#preview" is an anchor on the landing page.
   const landing = page === "about" || page === "preview" || (page === "" && !session);
+  const pages = [
+    ...(session ? SIGNED_IN : []),
+    ["refusals", "Refusal room"],
+    ["proof", "Proof"],
+    ["about", "How it works"],
+  ] as const;
   return (
     <>
       <header>
-        <a className="brand" href="#/">
-          <svg viewBox="0 0 32 32" aria-hidden="true">
-            <rect width="32" height="32" rx="8" fill="#121f57" />
-            <path d="M6 21h20" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" />
-            <path d="M16 7v9" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" />
-            <circle cx="16" cy="21" r="4.5" fill="#ffc83d" />
-          </svg>
-          Fixwell
-        </a>
-        <nav>
-          <a href="#/about" aria-current={landing ? "page" : undefined}>
-            How it works
-          </a>
+        <div className="strip">
           {session && (
-            <a href="#/" aria-current={page === "" ? "page" : undefined}>
-              Treasury
-            </a>
+            <>
+              <span className="label">I am the</span>
+              <Segmented
+                label="Signed in as"
+                value={active}
+                disabled={busy}
+                options={sessions.map((s, i) => ({ value: i, text: s.label }))}
+                onChange={setActive}
+              />
+            </>
           )}
-          <a href="#/offers" aria-current={page === "offers" ? "page" : undefined}>
-            Offers
-          </a>
-        </nav>
-        {market?.price && !landing && (
           <span className="ticker" title="Median of the price guard's sources">
-            EUR/USD <strong>{rate(market.price.rate)}</strong>
+            EUR/USD{" "}
+            <strong>{market?.price ? rate(market.price.rate) : market ? "no price" : "…"}</strong>
           </span>
-        )}
-        <div className="who">
-          {sessions.length > 0 && (
-            <select
-              aria-label="Signed in as"
-              value={active}
-              disabled={busy}
-              onChange={(e) => setActive(Number(e.target.value))}
+        </div>
+        <div className="bar">
+          <a className="brand" href="#/">
+            <svg viewBox="0 0 32 32" aria-hidden="true">
+              <rect width="32" height="32" rx="8" fill="#122d45" />
+              <path d="M6 21h20M16 7v9" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" />
+              <circle cx="16" cy="21" r="4.5" fill="#85b1ed" />
+            </svg>
+            Fixwell
+          </a>
+          <nav aria-label="Pages">
+            {pages.map(([name, text]) => (
+              <a
+                key={name}
+                href={`#/${name}`}
+                aria-current={(landing ? "about" : page) === name ? "page" : undefined}
+              >
+                {text}
+              </a>
+            ))}
+          </nav>
+          <span className="network">Testnet</span>
+          {session && (
+            <a
+              className="who"
+              href={`${net.explorerUrl}/account/${session.address}`}
+              target="_blank"
+              rel="noreferrer"
+              title={session.address}
             >
-              {sessions.map((s, i) => (
-                <option key={s.address} value={i}>
-                  {s.label} {s.address.slice(0, 5)}…{s.address.slice(-4)}
-                </option>
-              ))}
-            </select>
+              <code>
+                {session.address.slice(0, 4)}…{session.address.slice(-4)}
+              </code>
+            </a>
           )}
           <button type="button" className="plain" onClick={() => void connect()} disabled={busy}>
             Connect wallet
@@ -184,8 +209,14 @@ export function App() {
           <AppContext.Provider value={state}>
             {page === "proof" && param ? (
               <Proof id={BigInt(/^\d+$/.test(param) ? param : "0")} key={param} />
+            ) : page === "proof" ? (
+              <ProofIndex />
+            ) : page === "refusals" ? (
+              <RefusalRoom key={session?.address} />
             ) : page === "offers" ? (
               <Offers />
+            ) : holder && page === "trades" ? (
+              <Trades key={holder.id} holder={holder} at={param} />
             ) : holder ? (
               <Dashboard key={holder.id} holder={holder} />
             ) : session ? (
