@@ -72,6 +72,20 @@ export function onWalletDisconnect(callback: () => void) {
   return StellarWalletsKit.on(KitEventType.DISCONNECT, callback);
 }
 
+/**
+ * Forgets the demo companies in this browser, with their keys. Their test money
+ * stays on testnet; only this browser loses access to it.
+ */
+export function forgetDemoCompanies(): Session[] {
+  const [demo, kept] = [
+    loadSessions().filter((s) => s.secret),
+    loadSessions().filter((s) => !s.secret),
+  ];
+  for (const s of demo) localStorage.removeItem(seedKey(s.address));
+  saveSessions(kept);
+  return kept;
+}
+
 /** Opens a Fixwell account with a new ML-DSA key. */
 export async function register(session: Session): Promise<bigint> {
   const key = PqKey.random();

@@ -11,6 +11,7 @@ import {
   client,
   connectWallet,
   createDemoCompanies,
+  forgetDemoCompanies,
   loadSessions,
   net,
   onWalletDisconnect,
@@ -156,6 +157,22 @@ export function App() {
               EUR/USD{" "}
               <strong>{market?.price ? rate(market.price.rate) : market ? "no price" : "…"}</strong>
             </span>
+            {sessions.some((s) => s.secret) && (
+              <button
+                type="button"
+                className="plain reset"
+                disabled={busy}
+                onClick={() => {
+                  if (!confirm("Forget the two demo companies in this browser and start again?"))
+                    return;
+                  setSessions(forgetDemoCompanies());
+                  setActive(0);
+                  location.hash = "#/about";
+                }}
+              >
+                Reset demo
+              </button>
+            )}
           </div>
         )}
         <div className="bar">
