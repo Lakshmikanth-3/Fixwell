@@ -62,7 +62,7 @@ export function RefusalRoom() {
               {!ready(s) && (
                 <p className="hint">This one needs an account. Try the demo companies first.</p>
               )}
-              {result && <Verdict expected={s.expected} result={result} />}
+              {result && <Verdict expected={s.expected} meaning={s.meaning} result={result} />}
             </section>
           );
         })}
@@ -71,7 +71,15 @@ export function RefusalRoom() {
   );
 }
 
-function Verdict({ expected, result }: { expected: string | undefined; result: Result }) {
+function Verdict({
+  expected,
+  meaning,
+  result,
+}: {
+  expected: string | undefined;
+  meaning: string;
+  result: Result;
+}) {
   if (result.kind === "running") return <p className="verdict">Asking the contract…</p>;
   if (result.kind === "failed") {
     return <p className="verdict unexpected">Could not run: {result.message}</p>;
@@ -81,7 +89,11 @@ function Verdict({ expected, result }: { expected: string | undefined; result: R
   return (
     <p className={matches ? "verdict expected" : "verdict unexpected"}>
       <strong>{code === undefined ? "Accepted" : "Refused"}</strong> {code && <code>{code}</code>}
-      {!matches && ` Expected: ${expected ?? "accepted"}.`}
+      {matches ? (
+        <span className="meaning">{meaning}</span>
+      ) : (
+        ` Expected: ${expected ?? "accepted"}.`
+      )}
     </p>
   );
 }

@@ -1477,3 +1477,9 @@ td .limit {
   font-size: 0.75rem;
   color: var(--soft);
 }
+
+.verdict .meaning {
+  display: block;
+  margin-top: 4px;
+  font-weight: 400;
+}

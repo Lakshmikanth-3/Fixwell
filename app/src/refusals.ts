@@ -22,6 +22,8 @@ export interface Scenario {
   setup: string;
   /** The refusal that proves the point; undefined if the call has to succeed. */
   expected: string | undefined;
+  /** What the expected answer means, in plain words. */
+  meaning: string;
   needsAccount?: boolean;
   run: (target: Target) => Promise<unknown>;
 }
@@ -55,6 +57,8 @@ export const SCENARIOS: Scenario[] = [
       "A thief has the wallet's Stellar key and withdraws, signing with an ML-DSA key of their own.",
     setup: "Account 1 is the victim. A dry run takes its wallet approval as given.",
     expected: "WrongPqKey",
+    meaning:
+      "The withdrawal is not signed with the account's own post-quantum key, so the wallet key alone is not enough.",
     run: ({ client }) => {
       const args = {
         account: 1n,
@@ -74,6 +78,7 @@ export const SCENARIOS: Scenario[] = [
       "Somebody records a second fixing for a settled forward, to get a price that suits them.",
     setup: "The newest settled forward on testnet.",
     expected: "WrongStatus",
+    meaning: "The forward already has its fixing. A price, once recorded, can never be replaced.",
     run: (t) => t.client.dryRun("fix", { id: settled(t).id }),
   },
   {
@@ -81,6 +86,8 @@ export const SCENARIOS: Scenario[] = [
     attack: "Somebody liquidates a forward that has already settled, to take its margin again.",
     setup: "The newest settled forward on testnet.",
     expected: "WrongStatus",
+    meaning:
+      "The forward is settled and its margin already returned. There is nothing left to seize.",
     run: (t) => t.client.dryRun("liquidate", { id: settled(t).id }),
   },
   {
@@ -89,6 +96,7 @@ export const SCENARIOS: Scenario[] = [
       "The trusted keeper turns rogue and credits an account with a transfer that never came.",
     setup: "The keeper's own approval is taken as given. It reports 1,000,000 USDC.",
     expected: "ExceedsUnattributed",
+    meaning: "The contract only credits money it has really received and not yet given to anyone.",
     run: ({ client }) =>
       client.dryRun("credit_transfer", {
         account: 1n,
@@ -102,6 +110,7 @@ export const SCENARIOS: Scenario[] = [
     attack: "Somebody submits a made-up CCTP message to mint USDC into an account.",
     setup: "376 random bytes instead of a burn on another chain.",
     expected: "BadCctpMessage",
+    meaning: "The message is not signed by Circle's attesters, so no USDC is minted.",
     run: ({ client }) =>
       client.dryRun("deposit_cctp", {
         message: crypto.getRandomValues(new Uint8Array(376)),
@@ -113,6 +122,7 @@ export const SCENARIOS: Scenario[] = [
     attack: "Somebody deposits another token and hopes it counts as dollars.",
     setup: "The token is the Fixwell contract's own address, which is neither USDC nor EURC.",
     expected: "UnsupportedToken",
+    meaning: "Only the USDC and EURC set when the contract was deployed are accepted.",
     run: ({ client }) =>
       client.dryRun("deposit", {
         from: client.net.usdc.issuer,
@@ -126,6 +136,8 @@ export const SCENARIOS: Scenario[] = [
     attack: "A relayer takes a signed withdrawal of 1 USDC and raises it to 2 USDC.",
     setup: "Signed with your real ML-DSA key, then changed.",
     expected: BAD_SIGNATURE,
+    meaning:
+      "The signature covers the exact amount. Change one digit and it no longer matches, so the post-quantum check fails.",
     needsAccount: true,
     run: (t) => {
       const proof = t.client.signProof(own(t).key, "withdraw", withdrawal(t, ONE), own(t).nonce);
@@ -138,6 +150,8 @@ export const SCENARIOS: Scenario[] = [
       "Every signature counts once, in order. Somebody sends one out of turn, as a replay does.",
     setup: "Signed with your real ML-DSA key, but numbered for a later turn.",
     expected: BAD_SIGNATURE,
+    meaning:
+      "Each signature carries its turn number. One numbered for a later turn fails the post-quantum check, so old or future signatures cannot be replayed.",
     needsAccount: true,
     run: (t) => {
       const args = withdrawal(t, ONE);
@@ -150,6 +164,7 @@ export const SCENARIOS: Scenario[] = [
     attack: "You withdraw 1 USDC with your own key. This one has to work.",
     setup: "Same call as the two attacks above, unchanged and correctly numbered.",
     expected: undefined,
+    meaning: "Your own key, the right amount and the right turn: the contract accepts it.",
     needsAccount: true,
     run: (t) => {
       const args = withdrawal(t, ONE);
