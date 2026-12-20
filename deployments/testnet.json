@@ -1,0 +1,20 @@
+{
+  "passphrase": "Test SDF Network ; September 2015",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
+  "horizonUrl": "https://horizon-testnet.stellar.org",
+  "friendbotUrl": "https://friendbot.stellar.org",
+  "explorerUrl": "https://stellar.expert/explorer/testnet",
+  "contract": "CDXODYQQYYIWUYPYFVN4GYB6DWAXFR5S5FAIYSVYRF5LTO4VC2ML4L6I",
+  "deployedAtLedger": 6346125,
+  "wasmHash": "0bf98f10b53cab0b0cc52c46003cd99bf8f65bf3720e5b784c84876affdfcaf0",
+  "usdc": {
+    "code": "USDC",
+    "issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+    "contract": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA"
+  },
+  "eurc": {
+    "code": "EURC",
+    "issuer": "GDOCN4JBJMVP6TL77CECBODC3XKNGOKD7BKWSTY6DPKFB4UPHXUEWX4J",
+    "contract": "CAJJL4P5MAGFNU6US5FFUBG4WTVW2KVEVRICNXOQUEMMQHESEPL63XSQ"
+  }
+}
