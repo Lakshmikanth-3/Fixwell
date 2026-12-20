@@ -213,14 +213,10 @@ fn no_new_forwards_while_an_issuer_has_frozen_the_contract() {
 
     let carol = World::party(env, &fixwell, 3);
     let terms = w.terms();
-    let args = w.args2(carol.id, terms.clone());
-    let message = env.as_contract(&fixwell.address, || {
-        pq::message(env, "open", carol.id, 0, args)
-    });
-    let bytes: std::vec::Vec<u8> = message.iter().collect();
-    let sig = carol.key.try_sign(&bytes, pq::CONTEXT).unwrap();
+    let w = World { fixwell, ..w };
+    let proof = w.sign(&carol, "open", w.args2(carol.id, terms.clone()));
     assert_eq!(
-        fixwell.try_open(&carol.id, &terms, &BytesN::from_array(env, &sig)),
+        w.fixwell.try_open(&carol.id, &terms, &proof),
         Err(Ok(Error::AssetFrozen))
     );
 }

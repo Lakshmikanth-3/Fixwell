@@ -10,8 +10,7 @@ use soroban_sdk::{vec, xdr::ToXdr, Bytes, BytesN, Env, IntoVal, Symbol, Val, Vec
 
 use crate::error::Error;
 use crate::storage;
-
-pub type Signature = BytesN<2420>;
+use crate::types::{Account, PqProof};
 
 /// FIPS 204 context string. Separates these signatures from other uses of the key.
 pub const CONTEXT: &[u8] = b"fixwell/v1";
@@ -30,12 +29,19 @@ pub fn message(env: &Env, action: &str, account: u64, nonce: u64, args: Vec<Val>
     parts.to_xdr(env)
 }
 
-/// Traps if the signature is not valid.
-pub fn verify(env: &Env, account: u64, message: &Bytes, sig: &Signature) -> Result<(), Error> {
-    let key = storage::pq_key(env, account)?;
+/// Fails if the key is not the account's. Traps if the signature is not valid.
+pub fn verify(env: &Env, account: &Account, message: &Bytes, proof: &PqProof) -> Result<(), Error> {
+    if key_hash(env, &proof.key) != account.pq_key_hash {
+        return Err(Error::WrongPqKey);
+    }
     let context = Bytes::from_slice(env, CONTEXT);
-    env.crypto().ml_dsa_44_verify(&key, message, sig, &context);
+    env.crypto()
+        .ml_dsa_44_verify(&proof.key, message, &proof.sig, &context);
     Ok(())
+}
+
+pub fn key_hash(env: &Env, key: &BytesN<1312>) -> BytesN<32> {
+    env.crypto().sha256(key.as_ref()).to_bytes()
 }
 
 /// Owner authorization plus a single-use ML-DSA signature over the arguments.
@@ -44,12 +50,12 @@ pub fn authorize(
     action: &str,
     account: u64,
     args: Vec<Val>,
-    sig: &Signature,
+    proof: &PqProof,
 ) -> Result<(), Error> {
     let mut state = storage::account(env, account)?;
     state.owner.require_auth();
     let msg = message(env, action, account, state.nonce, args);
-    verify(env, account, &msg, sig)?;
+    verify(env, &state, &msg, proof)?;
     state.nonce += 1;
     storage::set_account(env, account, &state);
     Ok(())

@@ -51,26 +51,39 @@ fn delivery_needs_no_stellar_authorization() {
     assert!(w.fixwell.forward(&id).buyer.delivered);
 }
 
+/// A delivery for Alice signed with a stranger's key.
+fn forged_delivery(w: &World, id: u64) -> PqProof {
+    let (public, key) = keypair(&w.env, 9);
+    let mallory = Party {
+        id: w.alice.id,
+        owner: w.alice.owner.clone(),
+        public,
+        key,
+    };
+    w.deliver_sig(&mallory, id, RATE)
+}
+
 #[test]
-#[should_panic(expected = "Error(Crypto, InvalidInput)")]
-fn delivery_signed_by_the_wrong_key_is_refused() {
+fn delivery_with_a_strangers_key_is_refused() {
     let w = World::new();
     let (id, terms) = w.trade();
     w.fix_at(id, &terms, RATE);
-    let args = vec![
-        &w.env,
-        w.alice.id.into_val(&w.env),
-        id.into_val(&w.env),
-        RATE.into_val(&w.env),
-    ];
-    let (_, mallory) = keypair(&w.env, 9);
-    let forged = Party {
-        id: w.alice.id,
-        owner: w.alice.owner.clone(),
-        key: mallory,
-    };
-    let sig = w.sign_at(&forged, 0, "deliver", args);
-    w.fixwell.deliver(&w.alice.id, &id, &RATE, &sig);
+    let forged = forged_delivery(&w, id);
+    assert_eq!(
+        w.fixwell.try_deliver(&w.alice.id, &id, &RATE, &forged),
+        Err(Ok(Error::WrongPqKey))
+    );
+}
+
+#[test]
+#[should_panic(expected = "Error(Crypto, InvalidInput)")]
+fn delivery_claiming_the_right_key_needs_its_signature() {
+    let w = World::new();
+    let (id, terms) = w.trade();
+    w.fix_at(id, &terms, RATE);
+    let mut forged = forged_delivery(&w, id);
+    forged.key = w.alice.public.clone();
+    w.fixwell.deliver(&w.alice.id, &id, &RATE, &forged);
 }
 
 #[test]
@@ -230,6 +243,7 @@ fn rotated_key_replaces_the_old_one() {
     let terms = w.terms();
     let old = w.sign(&w.alice, "open", w.args2(w.alice.id, terms.clone()));
     assert!(w.fixwell.try_open(&w.alice.id, &terms, &old).is_err());
+    w.alice.public = public;
     w.alice.key = key;
     w.open(&w.alice, &terms);
 }

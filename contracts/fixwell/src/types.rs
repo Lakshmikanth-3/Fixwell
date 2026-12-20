@@ -127,8 +127,19 @@ pub struct Config {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Account {
     pub owner: Address,
+    /// SHA-256 of the ML-DSA-44 public key. The 1,312 byte key itself travels
+    /// with each signature, which is much cheaper than paying rent for it.
+    pub pq_key_hash: BytesN<32>,
     /// Next nonce an ML-DSA signature must use.
     pub nonce: u64,
+}
+
+/// An ML-DSA-44 signature with the public key it belongs to.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PqProof {
+    pub key: BytesN<1312>,
+    pub sig: BytesN<2420>,
 }
 
 #[contracttype]

@@ -14,19 +14,18 @@ pub enum Key {
     Owed,
     Account(u64),
     AccountOf(Address),
-    PqKey(u64),
     Balance(u64),
     Forward(u64),
     Credited(BytesN<32>),
 }
 
-/// Bump entries that have less than ~30 days left (at 5 s ledgers).
-const TTL_THRESHOLD: u32 = 518_400;
-
-pub fn bump_instance(env: &Env) {
-    let max = env.storage().max_ttl();
-    env.storage().instance().extend_ttl(TTL_THRESHOLD, max);
-}
+// Ledgers close about every 5 seconds. Entries last two weeks after their last
+// renewal. One that expires is archived, not lost: the next transaction that
+// needs it restores it automatically. Long lifetimes would only make every
+// user prepay rent.
+const DAY: u32 = 17_280;
+const TTL_THRESHOLD: u32 = 3 * DAY;
+const TTL: u32 = 14 * DAY;
 
 fn get<T: TryFromVal<Env, Val>>(env: &Env, key: &Key) -> Option<T> {
     env.storage().persistent().get(key)
@@ -35,7 +34,7 @@ fn get<T: TryFromVal<Env, Val>>(env: &Env, key: &Key) -> Option<T> {
 fn set<T: IntoVal<Env, Val>>(env: &Env, key: &Key, value: &T) {
     let store = env.storage().persistent();
     store.set(key, value);
-    store.extend_ttl(key, TTL_THRESHOLD, env.storage().max_ttl());
+    store.extend_ttl(key, TTL_THRESHOLD, TTL);
 }
 
 pub fn config(env: &Env) -> Config {
@@ -79,14 +78,6 @@ pub fn account_of(env: &Env, owner: &Address) -> Option<u64> {
 
 pub fn set_account_of(env: &Env, owner: &Address, id: u64) {
     set(env, &Key::AccountOf(owner.clone()), &id);
-}
-
-pub fn pq_key(env: &Env, id: u64) -> Result<BytesN<1312>, Error> {
-    get(env, &Key::PqKey(id)).ok_or(Error::UnknownAccount)
-}
-
-pub fn set_pq_key(env: &Env, id: u64, key: &BytesN<1312>) {
-    set(env, &Key::PqKey(id), key);
 }
 
 pub fn forward(env: &Env, id: u64) -> Result<Forward, Error> {

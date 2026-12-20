@@ -116,7 +116,6 @@ pub fn open(env: &Env, account: u64, terms: Terms) -> Result<u64, Error> {
     let config = storage::config(env);
     check_terms(env, &config, account, &terms)?;
     check_not_frozen(env, &config)?;
-    storage::bump_instance(env);
     let usdc_amount = math::usdc_leg(terms.notional, terms.rate)?;
     let leg = lock_margin(env, &config, account, usdc_amount)?;
     let side = terms.maker_side;

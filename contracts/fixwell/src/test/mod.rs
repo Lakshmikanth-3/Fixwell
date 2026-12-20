@@ -32,6 +32,7 @@ pub const RATE: i128 = 10_700_000;
 pub struct Party {
     pub id: u64,
     pub owner: Address,
+    pub public: BytesN<1312>,
     key: ml_dsa_44::PrivateKey,
 }
 
@@ -177,7 +178,12 @@ impl World {
         let owner = Address::generate(env);
         let (public, key) = keypair(env, seed);
         let id = fixwell.register(&owner, &public);
-        Party { id, owner, key }
+        Party {
+            id,
+            owner,
+            public,
+            key,
+        }
     }
 
     pub fn mint(&self, token: &Address, to: &Address, amount: i128) {
@@ -208,17 +214,20 @@ impl World {
         });
     }
 
-    pub fn sign_at(&self, p: &Party, nonce: u64, action: &str, args: Vec<Val>) -> BytesN<2420> {
+    pub fn sign_at(&self, p: &Party, nonce: u64, action: &str, args: Vec<Val>) -> PqProof {
         let message = self.env.as_contract(&self.fixwell.address, || {
             pq::message(&self.env, action, p.id, nonce, args)
         });
         let bytes: std::vec::Vec<u8> = message.iter().collect();
         let sig = p.key.try_sign(&bytes, pq::CONTEXT).unwrap();
-        BytesN::from_array(&self.env, &sig)
+        PqProof {
+            key: p.public.clone(),
+            sig: BytesN::from_array(&self.env, &sig),
+        }
     }
 
     /// Signs with the account's current nonce.
-    pub fn sign(&self, p: &Party, action: &str, args: Vec<Val>) -> BytesN<2420> {
+    pub fn sign(&self, p: &Party, action: &str, args: Vec<Val>) -> PqProof {
         self.sign_at(p, self.fixwell.account(&p.id).nonce, action, args)
     }
 
@@ -245,7 +254,7 @@ impl World {
         self.fixwell.open(&p.id, terms, &sig)
     }
 
-    pub fn accept_sig(&self, p: &Party, id: u64, terms: &Terms) -> BytesN<2420> {
+    pub fn accept_sig(&self, p: &Party, id: u64, terms: &Terms) -> PqProof {
         let env = &self.env;
         let args = vec![
             env,
@@ -277,7 +286,7 @@ impl World {
         self.fixwell.fix(&id)
     }
 
-    pub fn deliver_sig(&self, p: &Party, id: u64, rate: i128) -> BytesN<2420> {
+    pub fn deliver_sig(&self, p: &Party, id: u64, rate: i128) -> PqProof {
         let env = &self.env;
         let args = vec![
             env,
@@ -311,7 +320,7 @@ impl World {
         token: &Address,
         to: &MuxedAddress,
         amount: i128,
-    ) -> BytesN<2420> {
+    ) -> PqProof {
         let env = &self.env;
         let args = vec![
             env,

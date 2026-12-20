@@ -17,6 +17,7 @@ pub enum Error {
     TransferAlreadyCredited = 16,
     ExceedsUnattributed = 17,
     AssetFrozen = 18,
+    WrongPqKey = 19,
     // Forwards
     UnknownForward = 30,
     BadTerms = 31,

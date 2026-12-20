@@ -103,18 +103,17 @@ impl Fixwell {
     /// also the muxed id of the account's deposit address.
     pub fn register(env: Env, owner: Address, pq_key: BytesN<1312>) -> Result<u64, Error> {
         owner.require_auth();
-        storage::bump_instance(&env);
         if storage::account_of(&env, &owner).is_some() {
             return Err(Error::AlreadyRegistered);
         }
         let id = storage::next_account(&env);
         let state = Account {
             owner: owner.clone(),
+            pq_key_hash: pq::key_hash(&env, &pq_key),
             nonce: 0,
         };
         storage::set_account(&env, id, &state);
         storage::set_account_of(&env, &owner, id);
-        storage::set_pq_key(&env, id, &pq_key);
         events::Registered { account: id, owner }.publish(&env);
         Ok(id)
     }
@@ -124,11 +123,13 @@ impl Fixwell {
         env: Env,
         account: u64,
         new_key: BytesN<1312>,
-        sig: BytesN<2420>,
+        proof: PqProof,
     ) -> Result<(), Error> {
         let args = vec![&env, account.into_val(&env), new_key.into_val(&env)];
-        pq::authorize(&env, "rotate_key", account, args, &sig)?;
-        storage::set_pq_key(&env, account, &new_key);
+        pq::authorize(&env, "rotate_key", account, args, &proof)?;
+        let mut state = storage::account(&env, account)?;
+        state.pq_key_hash = pq::key_hash(&env, &new_key);
+        storage::set_account(&env, account, &state);
         events::KeyRotated { account }.publish(&env);
         Ok(())
     }
@@ -229,7 +230,7 @@ impl Fixwell {
         token: Address,
         to: MuxedAddress,
         amount: i128,
-        sig: BytesN<2420>,
+        proof: PqProof,
     ) -> Result<(), Error> {
         let args = vec![
             &env,
@@ -238,7 +239,7 @@ impl Fixwell {
             to.into_val(&env),
             amount.into_val(&env),
         ];
-        pq::authorize(&env, "withdraw", account, args, &sig)?;
+        pq::authorize(&env, "withdraw", account, args, &proof)?;
         positive(amount)?;
         let this = env.current_contract_address();
         // Paying ourselves would strand the tokens as unattributed.
@@ -261,16 +262,16 @@ impl Fixwell {
     // ---- Forwards ----
 
     /// Offers a forward and locks the maker's margin.
-    pub fn open(env: Env, account: u64, terms: Terms, sig: BytesN<2420>) -> Result<u64, Error> {
+    pub fn open(env: Env, account: u64, terms: Terms, proof: PqProof) -> Result<u64, Error> {
         let args = vec![&env, account.into_val(&env), terms.into_val(&env)];
-        pq::authorize(&env, "open", account, args, &sig)?;
+        pq::authorize(&env, "open", account, args, &proof)?;
         forwards::open(&env, account, terms)
     }
 
     /// Withdraws an offer nobody has accepted.
-    pub fn cancel(env: Env, account: u64, id: u64, sig: BytesN<2420>) -> Result<(), Error> {
+    pub fn cancel(env: Env, account: u64, id: u64, proof: PqProof) -> Result<(), Error> {
         let args = vec![&env, account.into_val(&env), id.into_val(&env)];
-        pq::authorize(&env, "cancel", account, args, &sig)?;
+        pq::authorize(&env, "cancel", account, args, &proof)?;
         forwards::cancel(&env, account, id)
     }
 
@@ -281,7 +282,7 @@ impl Fixwell {
         account: u64,
         id: u64,
         terms: Terms,
-        sig: BytesN<2420>,
+        proof: PqProof,
     ) -> Result<(), Error> {
         let args = vec![
             &env,
@@ -289,7 +290,7 @@ impl Fixwell {
             id.into_val(&env),
             terms.into_val(&env),
         ];
-        pq::authorize(&env, "accept", account, args, &sig)?;
+        pq::authorize(&env, "accept", account, args, &proof)?;
         forwards::accept(&env, account, id, terms)
     }
 
@@ -299,7 +300,7 @@ impl Fixwell {
         account: u64,
         id: u64,
         amount: i128,
-        sig: BytesN<2420>,
+        proof: PqProof,
     ) -> Result<(), Error> {
         let args = vec![
             &env,
@@ -307,7 +308,7 @@ impl Fixwell {
             id.into_val(&env),
             amount.into_val(&env),
         ];
-        pq::authorize(&env, "top_up", account, args, &sig)?;
+        pq::authorize(&env, "top_up", account, args, &proof)?;
         positive(amount)?;
         forwards::top_up(&env, account, id, amount)
     }
@@ -336,7 +337,7 @@ impl Fixwell {
         account: u64,
         id: u64,
         fixing_rate: i128,
-        sig: BytesN<2420>,
+        proof: PqProof,
     ) -> Result<Status, Error> {
         let args = vec![
             &env,
@@ -346,7 +347,8 @@ impl Fixwell {
         ];
         // One delivery per side and forward, so no nonce is needed.
         let message = pq::message(&env, "deliver", account, 0, args);
-        pq::verify(&env, account, &message, &sig)?;
+        let state = storage::account(&env, account)?;
+        pq::verify(&env, &state, &message, &proof)?;
         forwards::deliver(&env, account, id, fixing_rate)
     }
 
@@ -368,10 +370,6 @@ impl Fixwell {
 
     pub fn account_of(env: Env, owner: Address) -> Option<u64> {
         storage::account_of(&env, &owner)
-    }
-
-    pub fn pq_key(env: Env, account: u64) -> Result<BytesN<1312>, Error> {
-        storage::pq_key(&env, account)
     }
 
     pub fn balance(env: Env, account: u64) -> Balance {
