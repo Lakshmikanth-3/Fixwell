@@ -168,7 +168,7 @@ impl World {
                 world.mint(token, &p.owner, 10_000 * ONE);
                 world
                     .fixwell
-                    .deposit(&p.owner, token, &world.muxed(p.id), &(10_000 * ONE));
+                    .deposit(&p.owner, token, world.muxed(p.id), &(10_000 * ONE));
             }
         }
         world

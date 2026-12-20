@@ -11,7 +11,7 @@ fn deposits_go_to_the_account_in_the_muxed_address() {
     let payer = Address::generate(&w.env);
     w.mint(&w.usdc, &payer, 50 * ONE);
     w.fixwell
-        .deposit(&payer, &w.usdc, &w.muxed(w.bob.id), &(50 * ONE));
+        .deposit(&payer, &w.usdc, w.muxed(w.bob.id), &(50 * ONE));
     assert_eq!(w.usdc_of(&w.bob), 10_050 * ONE);
     w.assert_solvent();
 }
@@ -29,18 +29,18 @@ fn deposits_to_a_wrong_address_are_refused() {
         );
     }
     assert_eq!(
-        w.fixwell.try_deposit(from, &w.usdc, &w.muxed(99), &ONE),
+        w.fixwell.try_deposit(from, &w.usdc, w.muxed(99), &ONE),
         Err(Ok(Error::UnknownAccount))
     );
     let other = Address::generate(&w.env);
     assert_eq!(
         w.fixwell
-            .try_deposit(from, &other, &w.muxed(w.alice.id), &ONE),
+            .try_deposit(from, &other, w.muxed(w.alice.id), &ONE),
         Err(Ok(Error::UnsupportedToken))
     );
     assert_eq!(
         w.fixwell
-            .try_deposit(from, &w.usdc, &w.muxed(w.alice.id), &-1),
+            .try_deposit(from, &w.usdc, w.muxed(w.alice.id), &-1),
         Err(Ok(Error::BadAmount))
     );
 }
@@ -50,7 +50,7 @@ fn a_plain_transfer_is_credited_once_and_never_beyond_what_arrived() {
     let w = World::new();
     let payer = Address::generate(&w.env);
     w.mint(&w.usdc, &payer, 100 * ONE);
-    TokenClient::new(&w.env, &w.usdc).transfer(&payer, &w.muxed(w.alice.id), &(100 * ONE));
+    TokenClient::new(&w.env, &w.usdc).transfer(&payer, w.muxed(w.alice.id), &(100 * ONE));
     assert_eq!(w.fixwell.unattributed(&w.usdc), 100 * ONE);
 
     let first = BytesN::from_array(&w.env, &[1; 32]);
