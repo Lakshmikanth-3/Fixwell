@@ -13,6 +13,7 @@
   "scripts": {
     "demo": "node scripts/demo.ts",
     "demo:default": "node scripts/demo.ts --default",
+    "demo:margin": "node scripts/demo-margin.ts",
     "feeds": "node scripts/feeds.ts",
     "keeper": "node scripts/keeper.ts",
     "cctp": "node scripts/cctp.ts",
