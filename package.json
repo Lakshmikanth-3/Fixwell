@@ -1,0 +1,26 @@
+{
+  "name": "fixwell",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": { "node": ">=22.18" },
+  "workspaces": ["packages/*", "app"],
+  "scripts": {
+    "demo": "node scripts/demo.ts",
+    "demo:default": "node scripts/demo.ts --default",
+    "feeds": "node scripts/feeds.ts",
+    "keeper": "node scripts/keeper.ts",
+    "cctp": "node scripts/cctp.ts",
+    "deploy:testnet": "node scripts/deploy.ts",
+    "spec": "node scripts/gen-spec.ts",
+    "app": "npm run dev -w app",
+    "build": "npm run build -w app",
+    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p app",
+    "test": "node --test packages/client/test/*.test.ts",
+    "test:contract": "cargo test"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.0"
+  }
+}
