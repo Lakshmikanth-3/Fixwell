@@ -1484,3 +1484,69 @@ td .limit {
   margin-top: 4px;
   font-weight: 400;
 }
+
+/* Phones: one-line header, tighter tables */
+@media (max-width: 760px) {
+  nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 -4px;
+  }
+
+  nav a {
+    white-space: nowrap;
+  }
+
+  th,
+  td {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+
+  .stat strong,
+  .stat span {
+    overflow-wrap: anywhere;
+  }
+
+  td .limit {
+    font-size: 0.6875rem;
+  }
+}
+
+.phone-only {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .phone-only {
+    display: block;
+    margin-top: 4px;
+  }
+
+  .wide-only {
+    display: none;
+  }
+
+  .bar > .button,
+  .bar > button {
+    padding: 8px 12px;
+    font-size: 0.8125rem;
+  }
+
+  .brand {
+    font-size: 1.0625rem;
+  }
+
+  .brand img {
+    width: 48px;
+    height: 28px;
+  }
+}
+
+@media (max-width: 760px) {
+  th,
+  td {
+    white-space: normal;
+  }
+}

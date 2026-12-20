@@ -13,8 +13,8 @@ export function ForwardTable({ forwards }: { forwards: Row[] }) {
             <th>Forward</th>
             <th>Status</th>
             <th>Amount</th>
-            <th>Agreed rate</th>
-            <th>Fixing</th>
+            <th className="wide-only">Agreed rate</th>
+            <th className="wide-only">Fixing</th>
           </tr>
         </thead>
         <tbody>
@@ -29,9 +29,13 @@ export function ForwardTable({ forwards }: { forwards: Row[] }) {
               <td>
                 {side !== undefined && `${sideVerb(side)} `}
                 {eur(f.terms.notional)}
+                <span className="phone-only limit">
+                  Rate {rate(f.terms.rate)}
+                  {f.fixing[0] && `, fixed ${rate(f.fixing[0].price.rate)}`}
+                </span>
               </td>
-              <td>{rate(f.terms.rate)}</td>
-              <td>{f.fixing[0] ? rate(f.fixing[0].price.rate) : "None"}</td>
+              <td className="wide-only">{rate(f.terms.rate)}</td>
+              <td className="wide-only">{f.fixing[0] ? rate(f.fixing[0].price.rate) : "None"}</td>
             </tr>
           ))}
         </tbody>

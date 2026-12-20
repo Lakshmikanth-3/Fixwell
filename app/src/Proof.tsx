@@ -138,7 +138,12 @@ function FixingRecord({ forward }: { forward: Forward }) {
           ) : "error" in close ? (
             close.error
           ) : (
-            <code>{new Date(Number(close.value.closeTimeMs)).toISOString()}</code>
+            <code>
+              {new Date(Number(close.value.closeTimeMs))
+                .toISOString()
+                .replace("T", " ")
+                .replace("Z", " UTC")}
+            </code>
           )}
         </dd>
         {close && "value" in close && (

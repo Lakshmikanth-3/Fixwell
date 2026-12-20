@@ -19,7 +19,7 @@ type Tab = "deposit" | "withdraw" | "cctp";
 const TABS: { value: Tab; text: string }[] = [
   { value: "deposit", text: "Deposit" },
   { value: "withdraw", text: "Withdraw" },
-  { value: "cctp", text: "From another chain" },
+  { value: "cctp", text: "Other chain" },
 ];
 
 export function Funds({ holder, start }: { holder: Holder; start: Tab }) {

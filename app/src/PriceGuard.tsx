@@ -38,7 +38,7 @@ export function Quotes({
             <th>Source</th>
             <th>Rate</th>
             <th>Published</th>
-            <th>Verdict</th>
+            <th className="wide-only">Verdict</th>
           </tr>
         </thead>
         <tbody>
@@ -46,7 +46,12 @@ export function Quotes({
             const answered = q.status !== QuoteStatus.Missing;
             return (
               <tr key={q.name}>
-                <td>{NAMES[q.name] ?? q.name}</td>
+                <td>
+                  {NAMES[q.name] ?? q.name}
+                  <span className="phone-only">
+                    <Badge tone={VERDICT[q.status].tone}>{VERDICT[q.status].text}</Badge>
+                  </span>
+                </td>
                 <td>{answered && rate(q.rate)}</td>
                 <td>
                   {answered && age(q)}
@@ -54,7 +59,7 @@ export function Quotes({
                     <span className="limit">accepted up to {limit(maxAge.get(q.name)!)}</span>
                   )}
                 </td>
-                <td>
+                <td className="wide-only">
                   <Badge tone={VERDICT[q.status].tone}>{VERDICT[q.status].text}</Badge>
                 </td>
               </tr>
@@ -66,7 +71,7 @@ export function Quotes({
             <th>Median</th>
             <th>{rate(price.rate)}</th>
             <td></td>
-            <td></td>
+            <td className="wide-only"></td>
           </tr>
         </tfoot>
       </table>
