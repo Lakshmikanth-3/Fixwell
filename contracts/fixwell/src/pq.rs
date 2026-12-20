@@ -1,0 +1,56 @@
+//! ML-DSA-44 (FIPS 204) authorization, verified by the Protocol 30 host
+//! function from CAP-87.
+//!
+//! Every instruction that can reduce an account's funds needs this signature
+//! on top of the owner's normal Stellar authorization. Delivery needs only this
+//! signature, so it can be relayed. A forged ed25519 signature alone is never
+//! enough to trade, withdraw or settle.
+
+use soroban_sdk::{vec, xdr::ToXdr, Bytes, BytesN, Env, IntoVal, Symbol, Val, Vec};
+
+use crate::error::Error;
+use crate::storage;
+
+pub type Signature = BytesN<2420>;
+
+/// FIPS 204 context string. Separates these signatures from other uses of the key.
+pub const CONTEXT: &[u8] = b"fixwell/v1";
+
+/// XDR of `[network_id, contract, action, account, nonce, args]`.
+pub fn message(env: &Env, action: &str, account: u64, nonce: u64, args: Vec<Val>) -> Bytes {
+    let parts: Vec<Val> = vec![
+        env,
+        env.ledger().network_id().into_val(env),
+        env.current_contract_address().into_val(env),
+        Symbol::new(env, action).into_val(env),
+        account.into_val(env),
+        nonce.into_val(env),
+        args.into_val(env),
+    ];
+    parts.to_xdr(env)
+}
+
+/// Traps if the signature is not valid.
+pub fn verify(env: &Env, account: u64, message: &Bytes, sig: &Signature) -> Result<(), Error> {
+    let key = storage::pq_key(env, account)?;
+    let context = Bytes::from_slice(env, CONTEXT);
+    env.crypto().ml_dsa_44_verify(&key, message, sig, &context);
+    Ok(())
+}
+
+/// Owner authorization plus a single-use ML-DSA signature over the arguments.
+pub fn authorize(
+    env: &Env,
+    action: &str,
+    account: u64,
+    args: Vec<Val>,
+    sig: &Signature,
+) -> Result<(), Error> {
+    let mut state = storage::account(env, account)?;
+    state.owner.require_auth();
+    let msg = message(env, action, account, state.nonce, args);
+    verify(env, account, &msg, sig)?;
+    state.nonce += 1;
+    storage::set_account(env, account, &state);
+    Ok(())
+}
