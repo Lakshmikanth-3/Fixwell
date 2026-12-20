@@ -80,7 +80,7 @@ const EMPTY_PROOF: PqProof = { key: new Uint8Array(1312), sig: new Uint8Array(24
 const proofVal = (key: Uint8Array, sig: Uint8Array) =>
   nativeToScVal({ key, sig }, { type: { key: ["symbol", "bytes"], sig: ["symbol", "bytes"] } });
 
-// Views are simulated, which needs a source account but not an existing one.
+// Views are read with a dry run, which needs a source account but not an existing one.
 const VIEWER = StrKey.encodeEd25519PublicKey(new Uint8Array(32));
 
 export class FixwellClient {
@@ -119,10 +119,10 @@ export class FixwellClient {
   }
 
   /**
-   * Simulates, signs, submits and waits.
+   * Dry-runs, signs, submits and waits.
    *
    * Two transactions in one ledger can compete for the next account or forward
-   * number. The loser fails on chain without any effect, so it is simulated and
+   * number. The loser fails on chain without any effect, so it is dry-run and
    * sent again.
    */
   async submit(
@@ -219,10 +219,10 @@ export class FixwellClient {
 
   /**
    * Runs any method without sending it, and throws what the contract throws.
-   * A simulation takes every wallet's approval as given, so it answers what a
+   * A dry run takes every wallet's approval as given, so it answers what a
    * thief with the wallet could do. ML-DSA signatures are really verified.
    */
-  simulate = (method: string, args: object) => this.#view<unknown>(method, args);
+  dryRun = (method: string, args: object) => this.#view<unknown>(method, args);
 
   /** Signs `args` for `method`. Use 0 as the nonce for `deliver`. */
   signProof(

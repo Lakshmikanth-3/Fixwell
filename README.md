@@ -31,8 +31,8 @@ npm run app    # the web app, on http://localhost:5173
 In the app, choose **Try it with two demo companies**. You get an importer and an exporter and play
 both sides, switching at the top left. The dashboard shows which step you are on.
 
-The **Refusal room** page simulates eight attacks against the deployed contract, such as a withdrawal
-with a stolen wallet, and one honest call. These are simulations: they send nothing, and the answers
+The **Refusal room** page runs eight attacks against the deployed contract, such as a withdrawal
+with a stolen wallet, and one honest call. They are dry runs on the live contract: they send nothing, and the answers
 come from the contract. The **Proof** page lists the contracts, every forward, and what the contract
 holds against what it owes.
 

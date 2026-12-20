@@ -1,4 +1,4 @@
-/** Ways to abuse Fixwell, each simulated against the deployed contract. */
+/** Ways to abuse Fixwell, each run against the deployed contract. */
 import {
   ContractError,
   depositAddress,
@@ -53,7 +53,7 @@ export const SCENARIOS: Scenario[] = [
     title: "Stolen wallet",
     attack:
       "A thief has the wallet's Stellar key and withdraws, signing with an ML-DSA key of their own.",
-    setup: "Account 1 is the victim. The simulation takes its wallet approval as given.",
+    setup: "Account 1 is the victim. A dry run takes its wallet approval as given.",
     expected: "WrongPqKey",
     run: ({ client }) => {
       const args = {
@@ -62,7 +62,7 @@ export const SCENARIOS: Scenario[] = [
         to: client.net.usdc.issuer,
         amount: ONE,
       };
-      return client.simulate("withdraw", {
+      return client.dryRun("withdraw", {
         ...args,
         proof: client.signProof(PqKey.random(), "withdraw", args, 0n),
       });
@@ -74,14 +74,14 @@ export const SCENARIOS: Scenario[] = [
       "Somebody records a second fixing for a settled forward, to get a price that suits them.",
     setup: "The newest settled forward on testnet.",
     expected: "WrongStatus",
-    run: (t) => t.client.simulate("fix", { id: settled(t).id }),
+    run: (t) => t.client.dryRun("fix", { id: settled(t).id }),
   },
   {
     title: "Seized margin",
     attack: "Somebody liquidates a forward that has already settled, to take its margin again.",
     setup: "The newest settled forward on testnet.",
     expected: "WrongStatus",
-    run: (t) => t.client.simulate("liquidate", { id: settled(t).id }),
+    run: (t) => t.client.dryRun("liquidate", { id: settled(t).id }),
   },
   {
     title: "Invented deposit",
@@ -90,7 +90,7 @@ export const SCENARIOS: Scenario[] = [
     setup: "The keeper's own approval is taken as given. It reports 1,000,000 USDC.",
     expected: "ExceedsUnattributed",
     run: ({ client }) =>
-      client.simulate("credit_transfer", {
+      client.dryRun("credit_transfer", {
         account: 1n,
         token: client.net.usdc.contract,
         amount: 1_000_000n * ONE,
@@ -103,7 +103,7 @@ export const SCENARIOS: Scenario[] = [
     setup: "376 random bytes instead of a burn on another chain.",
     expected: "BadCctpMessage",
     run: ({ client }) =>
-      client.simulate("deposit_cctp", {
+      client.dryRun("deposit_cctp", {
         message: crypto.getRandomValues(new Uint8Array(376)),
         attestation: new Uint8Array(65),
       }),
@@ -114,7 +114,7 @@ export const SCENARIOS: Scenario[] = [
     setup: "The token is the Fixwell contract's own address, which is neither USDC nor EURC.",
     expected: "UnsupportedToken",
     run: ({ client }) =>
-      client.simulate("deposit", {
+      client.dryRun("deposit", {
         from: client.net.usdc.issuer,
         token: client.net.contract,
         to: depositAddress(client.net.contract, 1n),
@@ -129,7 +129,7 @@ export const SCENARIOS: Scenario[] = [
     needsAccount: true,
     run: (t) => {
       const proof = t.client.signProof(own(t).key, "withdraw", withdrawal(t, ONE), own(t).nonce);
-      return t.client.simulate("withdraw", { ...withdrawal(t, 2n * ONE), proof });
+      return t.client.dryRun("withdraw", { ...withdrawal(t, 2n * ONE), proof });
     },
   },
   {
@@ -142,7 +142,7 @@ export const SCENARIOS: Scenario[] = [
     run: (t) => {
       const args = withdrawal(t, ONE);
       const proof = t.client.signProof(own(t).key, "withdraw", args, own(t).nonce + 1n);
-      return t.client.simulate("withdraw", { ...args, proof });
+      return t.client.dryRun("withdraw", { ...args, proof });
     },
   },
   {
@@ -154,7 +154,7 @@ export const SCENARIOS: Scenario[] = [
     run: (t) => {
       const args = withdrawal(t, ONE);
       const proof = t.client.signProof(own(t).key, "withdraw", args, own(t).nonce);
-      return t.client.simulate("withdraw", { ...args, proof });
+      return t.client.dryRun("withdraw", { ...args, proof });
     },
   },
 ];

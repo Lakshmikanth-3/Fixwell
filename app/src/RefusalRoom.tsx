@@ -36,7 +36,7 @@ export function RefusalRoom() {
           </button>
         }
       >
-        Eight ways to cheat, each simulated against the deployed contract, and one honest call. The
+        Eight ways to cheat, each run against the deployed contract, and one honest call. The
         answers come from the network. Nothing is sent and nothing changes on chain.
       </PageTitle>
       <div className="columns even">
