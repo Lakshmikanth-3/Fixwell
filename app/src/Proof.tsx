@@ -12,7 +12,7 @@ import {
 import { Quotes } from "./PriceGuard.tsx";
 import { client, net } from "./session.ts";
 import { useApp } from "./state.ts";
-import { ageAt, Badge, eur, rate, STATUS, Time, TxLink, usd } from "./ui.tsx";
+import { ageAt, Badge, eur, PageTitle, rate, STATUS, Time, TxLink, usd } from "./ui.tsx";
 import { Lifecycle, QuoteSpread } from "./visuals.tsx";
 
 type Loaded<T> = { value: T } | { error: string } | undefined;
@@ -43,9 +43,15 @@ export function Proof({ id }: { id: bigint }) {
   const status = STATUS[forward.status];
   return (
     <>
-      <h1>
-        Forward {id.toString()} <Badge tone={status.tone}>{status.text}</Badge>
-      </h1>
+      <PageTitle
+        title={
+          <>
+            Forward {id.toString()} <Badge tone={status.tone}>{status.text}</Badge>
+          </>
+        }
+      >
+        Everything needed to check this trade, read from the chain.
+      </PageTitle>
       <div className="box">
         <Lifecycle forward={forward} />
       </div>
@@ -62,7 +68,7 @@ function Agreement({ forward }: { forward: Forward }) {
   const { terms, buyer, seller } = forward;
   const party = (account: bigint) => (account === 0n ? "Nobody yet" : `Account ${account}`);
   return (
-    <section>
+    <section className="box">
       <h2>Agreement</h2>
       <dl>
         <dt>Euro buyer</dt>
@@ -97,7 +103,7 @@ function FixingRecord({ forward }: { forward: Forward }) {
   if (!fixing) {
     const pending = forward.status === Status.Offered || forward.status === Status.Active;
     return (
-      <section>
+      <section className="box">
         <h2>Fixing</h2>
         <p className="empty">
           {pending ? "Not recorded yet." : "This forward ended without a fixing."}
@@ -106,7 +112,7 @@ function FixingRecord({ forward }: { forward: Forward }) {
     );
   }
   return (
-    <section>
+    <section className="box">
       <h2>Fixing</h2>
       <QuoteSpread price={fixing.price} bandBps={market.config.guard.max_deviation_bps} />
       <Quotes price={fixing.price} age={(q) => ageAt(q.timestamp, fixing.price.as_of)} />

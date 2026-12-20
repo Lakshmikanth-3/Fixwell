@@ -61,7 +61,7 @@ export function PriceGuard() {
   const now = useNow();
   const { guard } = market.config;
   return (
-    <section>
+    <section className="box">
       <h2>Price guard</h2>
       {market.price ? (
         <>
