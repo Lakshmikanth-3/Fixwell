@@ -215,6 +215,26 @@ export class FixwellClient {
     );
   }
 
+  // ---- Dry runs ----
+
+  /**
+   * Runs any method without sending it, and throws what the contract throws.
+   * A simulation takes every wallet's approval as given, so it answers what a
+   * thief with the wallet could do. ML-DSA signatures are really verified.
+   */
+  simulate = (method: string, args: object) => this.#view<unknown>(method, args);
+
+  /** Signs `args` for `method`. Use 0 as the nonce for `deliver`. */
+  signProof(
+    key: PqKey,
+    method: string,
+    args: { account: bigint } & Record<string, unknown>,
+    nonce: bigint,
+  ): PqProof {
+    const unsigned = this.#unsignedArgs(method, args);
+    return { key: key.publicKey, sig: this.#sign(key, method, args.account, nonce, unsigned) };
+  }
+
   // ---- Views ----
 
   contractScVal = () => nativeToScVal(this.net.contract, { type: "address" });
@@ -346,8 +366,7 @@ export class FixwellClient {
 
   /** The ML-DSA proof that settles one side. It can be made offline and relayed. */
   signDelivery(key: PqKey, account: bigint, id: bigint, fixingRate: bigint): PqProof {
-    const args = this.#unsignedArgs("deliver", { account, id, fixing_rate: fixingRate });
-    return { key: key.publicKey, sig: this.#sign(key, "deliver", account, 0n, args) };
+    return this.signProof(key, "deliver", { account, id, fixing_rate: fixingRate }, 0n);
   }
 
   /** `relayer` pays the fee and needs no relation to the account. */
