@@ -160,11 +160,7 @@ export function App() {
         )}
         <div className="bar">
           <a className="brand" href="#/">
-            <svg viewBox="0 0 32 32" aria-hidden="true">
-              <rect width="32" height="32" rx="8" fill="#3dff3d" />
-              <path d="M6 21h20M16 7v9" stroke="#050505" strokeWidth="2.5" strokeLinecap="round" />
-              <circle cx="16" cy="21" r="4.5" fill="#050505" />
-            </svg>
+            <img src="/logo.webp" alt="" width={60} height={34} />
             Fixwell
           </a>
           <nav aria-label="Pages">

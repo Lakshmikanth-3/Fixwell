@@ -161,9 +161,11 @@ main,
   color: var(--text);
 }
 
-.brand svg {
-  width: 34px;
+.brand img {
+  width: 60px;
   height: 34px;
+  object-fit: cover;
+  border-radius: 8px;
 }
 
 nav {
