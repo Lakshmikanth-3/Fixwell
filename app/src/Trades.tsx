@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 
+import { download, forwardsCsv } from "./csv.ts";
 import { ForwardTable } from "./ForwardTable.tsx";
 import { Funds } from "./Funds.tsx";
 import { OpenForward } from "./OpenForward.tsx";
@@ -9,7 +10,15 @@ import { Empty, PageTitle } from "./ui.tsx";
 
 export function Trades({ holder, at }: { holder: Holder; at: string | undefined }) {
   const { market } = useApp();
-  const { finished } = ownForwards(market, holder.id);
+  const { open, finished } = ownForwards(market, holder.id);
+  const exportCsv = () =>
+    download(
+      `fixwell-account-${holder.id}.csv`,
+      forwardsCsv(
+        [...open, ...finished],
+        (id) => `${location.origin}${location.pathname}#/proof/${id}`,
+      ),
+    );
   // "#/trades/withdraw" goes straight to that form.
   const tab = at === "withdraw" ? at : "deposit";
   useEffect(() => {
@@ -27,7 +36,12 @@ export function Trades({ holder, at }: { holder: Holder; at: string | undefined 
       <Funds key={tab} holder={holder} start={tab} />
       {finished.length > 0 && (
         <section className="box">
-          <h2>History</h2>
+          <header className="row">
+            <h2>History</h2>
+            <button type="button" className="plain" onClick={exportCsv}>
+              Download CSV
+            </button>
+          </header>
           <ForwardTable forwards={finished} />
         </section>
       )}
