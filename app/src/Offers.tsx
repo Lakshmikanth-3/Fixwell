@@ -138,6 +138,16 @@ function Offer({ id, forward, now }: { id: bigint; forward: Forward; now: number
   );
 }
 
+/** A positive decimal, or undefined while it is not one. */
+function parsed(text: string): bigint | undefined {
+  if (!/^\s*\d+(\.\d+)?\s*$/.test(text)) return undefined;
+  try {
+    return parseUnits(text.trim());
+  } catch {
+    return undefined;
+  }
+}
+
 /** A value for <input type="datetime-local">, which is in local time. */
 function toLocalInput(ms: number): string {
   const offset = new Date(ms).getTimezoneOffset() * 60_000;
@@ -171,12 +181,21 @@ function NewOffer({ holder }: { holder: Holder }) {
     };
   };
 
-  let cost: bigint | undefined;
-  try {
-    cost = (parseUnits(notional) * parseUnits(agreed)) / ONE;
-  } catch {
-    cost = undefined; // Still typing.
-  }
+  const amount = parsed(notional);
+  const price_ = parsed(agreed);
+  const problem =
+    amount === undefined
+      ? "Enter the amount as a number, such as 100 or 2500.50."
+      : amount < ONE
+        ? "The amount has to be at least 1 EURC."
+        : price_ === undefined || price_ <= 0n
+          ? "Enter the rate as a number above zero, such as 1.0850."
+          : !(new Date(fixing).getTime() > Date.now())
+            ? "The fixing time has to be in the future."
+            : !/^\d+$/.test(minutes.trim()) || Number(minutes) < 1
+              ? "Minutes to deliver has to be a whole number, 1 or more."
+              : undefined;
+  const cost = problem ? undefined : (amount! * price_!) / ONE;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -248,7 +267,8 @@ function NewOffer({ holder }: { holder: Holder }) {
           {usd((cost * BigInt(config.initial_margin_bps)) / 10_000n)} as margin.
         </p>
       )}
-      <button type="submit" disabled={busy || !holder.key}>
+      {problem && <p className="warning">{problem}</p>}
+      <button type="submit" disabled={busy || !holder.key || problem !== undefined}>
         Publish offer
       </button>
     </form>
