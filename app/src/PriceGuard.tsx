@@ -1,6 +1,7 @@
 import { type Price, type Quote, QuoteStatus } from "@fixwell/client";
 import { useApp, useNow } from "./state.ts";
 import { Badge, rate, relative } from "./ui.tsx";
+import { QuoteSpread } from "./visuals.tsx";
 
 const VERDICT: Record<QuoteStatus, { text: string; tone: string }> = {
   [QuoteStatus.Used]: { text: "Used", tone: "good" },
@@ -63,7 +64,10 @@ export function PriceGuard() {
     <section>
       <h2>Price guard</h2>
       {market.price ? (
-        <Quotes price={market.price} age={(q) => relative(Number(q.timestamp), now)} />
+        <>
+          <QuoteSpread price={market.price} bandBps={guard.max_deviation_bps} />
+          <Quotes price={market.price} age={(q) => relative(Number(q.timestamp), now)} />
+        </>
       ) : (
         <p className="warning">No price right now. {market.priceError}</p>
       )}

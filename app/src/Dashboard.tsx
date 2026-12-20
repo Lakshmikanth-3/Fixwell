@@ -42,11 +42,11 @@ export function Dashboard({ holder }: { holder: Holder }) {
       <section className="figures">
         <div>
           <span>Free USDC</span>
-          <strong>{usd(holder.balance.usdc)}</strong>
+          <strong className="usd">{usd(holder.balance.usdc)}</strong>
         </div>
         <div>
           <span>Free EURC</span>
-          <strong>{eur(holder.balance.eurc)}</strong>
+          <strong className="eur">{eur(holder.balance.eurc)}</strong>
         </div>
         <div>
           <span>Margin posted</span>
@@ -67,7 +67,7 @@ export function Dashboard({ holder }: { holder: Holder }) {
       <section>
         <h2>Open forwards</h2>
         {open.length === 0 ? (
-          <p className="empty">
+          <p className="box empty">
             Nothing open. <a href="#/offers">Make or accept an offer</a> to lock a rate.
           </p>
         ) : (
@@ -85,7 +85,7 @@ export function Dashboard({ holder }: { holder: Holder }) {
       </div>
 
       {finished.length > 0 && (
-        <section>
+        <section className="box">
           <h2>History</h2>
           <div className="scroll">
             <table>

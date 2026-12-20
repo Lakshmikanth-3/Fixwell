@@ -4,7 +4,8 @@ import { parseUnits, pnl, Side, Status } from "@fixwell/client";
 import type { Entry } from "./Dashboard.tsx";
 import { client, signerFor } from "./session.ts";
 import { type Holder, useApp, useNow } from "./state.ts";
-import { Badge, eur, rate, relative, sideVerb, Signed, STATUS, Time, usd } from "./ui.tsx";
+import { Badge, eur, rate, relative, sideVerb, Signed, STATUS, usd } from "./ui.tsx";
+import { Exchange, Lifecycle } from "./visuals.tsx";
 
 type Props = Entry & { holder: Holder };
 
@@ -14,40 +15,26 @@ export function OpenForward(props: Props) {
   const { terms, fixing, status } = forward;
   const fixed = fixing[0]?.price.rate;
   const reference = fixed ?? market.price?.rate;
-  const dollars = usd(forward.usdc_amount);
-  const euros = eur(terms.notional);
   return (
     <article>
       <header>
         <h3>
-          {sideVerb(side)} {euros} at {rate(terms.rate)}
+          {sideVerb(side)} {eur(terms.notional)} at {rate(terms.rate)}
         </h3>
         <Badge tone={STATUS[status].tone}>{STATUS[status].text}</Badge>
       </header>
-      <dl>
-        <dt>You deliver</dt>
-        <dd>{side === Side.Buyer ? dollars : euros}</dd>
-        <dt>You receive</dt>
-        <dd>{side === Side.Buyer ? euros : dollars}</dd>
-        <dt>Fixing time</dt>
-        <dd>
-          <Time seconds={terms.fixing_time} />
-        </dd>
-        <dt>Deliver by</dt>
-        <dd>
-          <Time seconds={terms.deliver_by} />
-        </dd>
-        {status !== Status.Offered && reference !== undefined && (
-          <>
-            <dt>
-              Against {fixed === undefined ? "spot" : "fixing"} {rate(reference)}
-            </dt>
-            <dd>
-              <Signed value={pnl(side, terms.notional, terms.rate, reference)} />
-            </dd>
-          </>
-        )}
-      </dl>
+      <Exchange forward={forward} side={side} />
+      <Lifecycle forward={forward} />
+      {status !== Status.Offered && reference !== undefined && (
+        <dl>
+          <dt>
+            Against {fixed === undefined ? "spot" : "fixing"} {rate(reference)}
+          </dt>
+          <dd>
+            <Signed value={pnl(side, terms.notional, terms.rate, reference)} />
+          </dd>
+        </dl>
+      )}
       <div className="next">
         <NextStep {...props} />
       </div>

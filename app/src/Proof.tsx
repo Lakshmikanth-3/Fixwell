@@ -13,6 +13,7 @@ import { Quotes } from "./PriceGuard.tsx";
 import { client, net } from "./session.ts";
 import { useApp } from "./state.ts";
 import { Badge, eur, rate, relative, STATUS, Time, TxLink, usd } from "./ui.tsx";
+import { Lifecycle, QuoteSpread } from "./visuals.tsx";
 
 type Loaded<T> = { value: T } | { error: string } | undefined;
 
@@ -45,6 +46,9 @@ export function Proof({ id }: { id: bigint }) {
       <h1>
         Forward {id.toString()} <Badge tone={status.tone}>{status.text}</Badge>
       </h1>
+      <div className="box">
+        <Lifecycle forward={forward} />
+      </div>
       <div className="columns">
         <Agreement forward={forward} />
         <FixingRecord forward={forward} />
@@ -85,6 +89,7 @@ function Agreement({ forward }: { forward: Forward }) {
 }
 
 function FixingRecord({ forward }: { forward: Forward }) {
+  const { market } = useApp();
   const fixing = forward.fixing[0];
   const close = useLoaded<LedgerClose>(fixing?.ledger.toString(), () =>
     ledgerClose(net, fixing!.ledger),
@@ -104,6 +109,7 @@ function FixingRecord({ forward }: { forward: Forward }) {
   return (
     <section>
       <h2>Fixing</h2>
+      <QuoteSpread price={fixing.price} bandBps={market.config.guard.max_deviation_bps} />
       <Quotes
         price={fixing.price}
         age={(q) => relative(Number(q.timestamp), asOf).replace("ago", "before")}
@@ -156,7 +162,7 @@ function Transactions({ id, forward }: { id: bigint; forward: Forward }) {
   ].join();
   const history = useLoaded<ChainEvent[]>(version, () => forwardHistory(client, id));
   return (
-    <section>
+    <section className="box">
       <h2>Transactions</h2>
       {history === undefined ? (
         <p className="empty">Reading events…</p>

@@ -4,6 +4,7 @@ import { type Forward, ONE, parseUnits, pnl, Side, Status, type Terms } from "@f
 import { client, signerFor } from "./session.ts";
 import { type Holder, useApp, useNow } from "./state.ts";
 import { eur, Field, rate, relative, sideVerb, Signed, Time, usd } from "./ui.tsx";
+import { Exchange } from "./visuals.tsx";
 
 export function Offers() {
   const { market, holder } = useApp();
@@ -64,9 +65,8 @@ function Offer({ id, forward, now }: { id: bigint; forward: Forward; now: number
           You {sideVerb(side).toLowerCase()} {eur(terms.notional)} at {rate(terms.rate)}
         </h3>
       </header>
+      <Exchange forward={forward} side={side} />
       <dl>
-        <dt>{side === Side.Buyer ? "You pay" : "You receive"}</dt>
-        <dd>{usd(forward.usdc_amount)}</dd>
         <dt>Margin you post</dt>
         <dd>{usd(maker.margin)}</dd>
         <dt>Fixing time</dt>
