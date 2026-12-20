@@ -234,7 +234,11 @@ function Preview({ market }: { market: Market | undefined }) {
               <QuoteSpread price={fixing.price} bandBps={market.config.guard.max_deviation_bps} />
               <p className="hint">Feeds outside the band are dropped before the median is taken.</p>
             </div>
-            <Quotes price={fixing.price} age={(q) => ageAt(q.timestamp, fixing.price.as_of)} />
+            <Quotes
+              price={fixing.price}
+              age={(q) => ageAt(q.timestamp, fixing.price.as_of)}
+              sources={market.config.guard.sources}
+            />
           </div>
         </div>
       )}

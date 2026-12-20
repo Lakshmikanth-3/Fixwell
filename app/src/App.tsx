@@ -160,7 +160,7 @@ export function App() {
         )}
         <div className="bar">
           <a className="brand" href="#/">
-            <img src="/logo.webp" alt="" width={60} height={34} />
+            <img src="/logo.webp" alt="" width={58} height={34} />
             Fixwell
           </a>
           <nav aria-label="Pages">

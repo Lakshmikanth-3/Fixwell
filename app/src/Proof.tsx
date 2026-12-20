@@ -115,7 +115,11 @@ function FixingRecord({ forward }: { forward: Forward }) {
     <section className="box">
       <h2>Fixing</h2>
       <QuoteSpread price={fixing.price} bandBps={market.config.guard.max_deviation_bps} />
-      <Quotes price={fixing.price} age={(q) => ageAt(q.timestamp, fixing.price.as_of)} />
+      <Quotes
+        price={fixing.price}
+        age={(q) => ageAt(q.timestamp, fixing.price.as_of)}
+        sources={market.config.guard.sources}
+      />
       <p className="hint">
         Ages count back from the fixing time. Later prices are ignored, so the result does not
         depend on who recorded it, or when.
