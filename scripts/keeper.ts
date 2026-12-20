@@ -15,18 +15,19 @@ import {
   ContractError,
   FixwellClient,
   formatUnits,
+  fundWithFriendbot,
   incomingTransfers,
   keypairSigner,
   Status,
 } from "@fixwell/client";
-import { fundWithFriendbot, info, net, nowSeconds, sleep, txLink } from "./lib.ts";
+import { info, net, nowSeconds, sleep, txLink } from "./lib.ts";
 
 const client = new FixwellClient(net);
 const config = await client.config();
 
 const secret = process.env.KEEPER_SECRET;
 const keypair = secret ? Keypair.fromSecret(secret) : Keypair.random();
-if (!secret) await fundWithFriendbot(keypair.publicKey());
+if (!secret) await fundWithFriendbot(net, keypair.publicKey());
 const signer = keypairSigner(keypair, net.passphrase);
 const isAttributor = signer.publicKey === config.attributor;
 info(`keeper ${signer.publicKey}${isAttributor ? " (attributor)" : ""}`);

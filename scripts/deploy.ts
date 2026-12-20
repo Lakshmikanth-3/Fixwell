@@ -22,10 +22,12 @@ import {
   type Config,
   type Deployment,
   FixwellClient,
+  fundWithFriendbot,
   keypairSigner,
   spec,
+  submitClassic,
 } from "@fixwell/client";
-import { classic, fundWithFriendbot, info, net, step, txLink, usdcAsset } from "./lib.ts";
+import { info, net, step, txLink } from "./lib.ts";
 
 const KEYS = ".env.deploy";
 const CCTP_TRANSMITTER = "CBJ6MTCKKZG73PMDZCJMSFRD7DQEMI4FKDH7CGDSV4W6FHCRBCQAVVJY";
@@ -36,7 +38,7 @@ const CHAINLINK_EURC = "01962615c3000332";
 const CHAINLINK_USDC = "01a80ff216000332";
 
 const draft: Deployment = structuredClone(net);
-const usdc = usdcAsset();
+const usdc = new Asset(draft.usdc.code, draft.usdc.issuer);
 
 function loadKeys() {
   if (!existsSync(KEYS)) {
@@ -69,9 +71,9 @@ draft.eurc = {
 
 if (fresh) {
   step("Issuing test EURC");
-  await fundWithFriendbot(deployer.publicKey());
-  await fundWithFriendbot(issuer.publicKey());
-  await classic(issuer, [
+  await fundWithFriendbot(draft, deployer.publicKey());
+  await fundWithFriendbot(draft, issuer.publicKey());
+  await submitClassic(draft, issuer, [
     Operation.changeTrust({ asset: usdc }),
     // Sells up to 100 million test EURC at 1.07 USDC, so anyone can get some.
     Operation.manageSellOffer({ selling: eurc, buying: usdc, amount: "100000000", price: "1.07" }),

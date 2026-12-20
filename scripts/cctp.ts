@@ -27,7 +27,7 @@ import {
   ONE,
   STELLAR_DOMAIN,
 } from "@fixwell/client";
-import { buy, classic, info, net, newActor, sleep, step, txLink, usdcAsset } from "./lib.ts";
+import { info, net, newActor, sleep, step, txLink } from "./lib.ts";
 
 const IRIS = "https://iris-api-sandbox.circle.com";
 const STELLAR_MESSENGER = "CDNG7HXAPBWICI2E3AUBP3YZWZELJLYSB6F5CC7WLDTLTHVM74SLRTHP";
@@ -60,8 +60,7 @@ async function until<T>(what: string, read: () => Promise<T | undefined>): Promi
 const client = new FixwellClient(net);
 
 step("1. A company opens a Fixwell account");
-const company = await newActor("company");
-await classic(company.keypair, [buy(company.signer.publicKey, usdcAsset(), "20")]);
+const company = await newActor("company", { usdc: "20" });
 const account = (await client.register(company.signer, company.pq)).result;
 info(`deposit address ${depositAddress(net.contract, account)}`);
 

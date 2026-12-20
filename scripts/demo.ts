@@ -21,9 +21,6 @@ import {
 } from "@fixwell/client";
 import {
   type Actor,
-  buy,
-  classic,
-  eurcAsset,
   info,
   net,
   newActor,
@@ -31,7 +28,6 @@ import {
   rate,
   step,
   txLink,
-  usdcAsset,
   waitUntil,
 } from "./lib.ts";
 
@@ -53,11 +49,9 @@ async function balances(actor: Actor, account: bigint) {
 
 step("1. Two companies get testnet accounts, currencies and ML-DSA keys");
 info(`contract ${net.contract}`);
-const [importer, exporter] = await Promise.all([newActor("importer"), newActor("exporter")]);
-await classic(importer.keypair, [buy(importer.signer.publicKey, usdcAsset(), "300")]);
-await classic(exporter.keypair, [
-  buy(exporter.signer.publicKey, usdcAsset(), "50"),
-  buy(exporter.signer.publicKey, eurcAsset(), "100", [usdcAsset()]),
+const [importer, exporter] = await Promise.all([
+  newActor("importer", { usdc: "300" }),
+  newActor("exporter", { usdc: "50", eurc: "100" }),
 ]);
 const [buyer, seller] = await Promise.all([
   client.register(importer.signer, importer.pq),
