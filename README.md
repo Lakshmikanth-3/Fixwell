@@ -1,18 +1,60 @@
+<p align="center">
+  <img src="docs/banner.png" alt="Fixwell: lock a USDC/EURC rate today, swap both currencies on a future date" width="100%">
+</p>
+
+<p align="center">
+  <a href="https://fixwell-fx.vercel.app"><b>Live app</b></a> ·
+  <a href="https://stellar.expert/explorer/testnet/contract/CDXODYQQYYIWUYPYFVN4GYB6DWAXFR5S5FAIYSVYRF5LTO4VC2ML4L6I"><b>Contract on testnet</b></a> ·
+  <a href="#how-to-run"><b>How to run</b></a> ·
+  <a href="#proof-on-testnet"><b>Proof</b></a>
+</p>
+
 # Fixwell
 
-Lock a USDC/EURC exchange rate today and exchange the two currencies on a future date.
+A deliverable USDC/EURC FX forward on Stellar. Two companies lock an exchange rate today; on the
+agreed date the contract fixes the market rate from several price feeds, and both currencies change
+hands in one transaction, or not at all.
 
-An importer that owes €100,000 in March does not know today what that will cost in dollars. With
-Fixwell it agrees a rate with a counterparty now. Both post margin in USDC. At the agreed time the
-contract records the market rate from several price feeds, and USDC and EURC then change hands
-together, or not at all. If one side fails to deliver, the other gets its money back plus
-compensation from the defaulter's margin.
+Built for Stellar Hacks: Full Orbit. It runs on Stellar testnet, has not been audited, and must not
+hold real money.
+
+## The problem
+
+An importer that owes €100,000 in a month does not know today what that will cost in dollars. If the
+euro rises 3% meanwhile, the same invoice costs about $3,200 more. Exporters have the mirror problem
+with euros they will receive.
+
+Banks sell protection against this, a forward contract, but mostly to large clients, with credit
+lines, paperwork and a spread the client cannot see. Small companies that already hold USDC or EURC
+on Stellar have nothing comparable on chain: they can swap today, but not agree today on a swap for
+later.
+
+## The solution
+
+Fixwell is that agreement as a contract, with nobody in the middle.
+
+| A business needs                   | Fixwell does                                                                                  |
+| ---------------------------------- | --------------------------------------------------------------------------------------------- |
+| A rate it knows today              | Two parties sign the amount, rate and date. Each posts 5% margin in USDC.                     |
+| Protection if the other side quits | Margin calls while the rate moves; a missed delivery pays the loss plus a 1% penalty.         |
+| A fair price on the day            | The median of independent feeds as of the fixing time, with stale and outlying feeds dropped. |
+| No settlement risk                 | The second delivery swaps USDC and EURC in one transaction, or nothing moves.                 |
+| Safety beyond a wallet key         | Delivery and withdrawal also need a post-quantum ML-DSA signature (Protocol 30).              |
+| Records for accounting             | A public proof page per trade, a CSV export and calendar reminders.                           |
 
 It is for companies and treasurers that hold stablecoins in one currency and pay bills in the other,
 and for the trading desks that quote them.
 
-Built for Stellar Hacks: Full Orbit. It runs on Stellar testnet, has not been audited, and must not
-hold real money.
+<table>
+  <tr>
+    <td><img src="docs/screenshots/landing.webp" alt="Landing page with the live rate"></td>
+    <td><img src="docs/screenshots/proof.webp" alt="Proof page of a settled forward"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/refusal-room.webp" alt="Refusal room: attacks refused by the live contract"></td>
+    <td><img src="docs/screenshots/safety.webp" alt="Safety page linking promises to tests"></td>
+  </tr>
+</table>
 
 ## How to run
 
@@ -85,6 +127,89 @@ To rebuild the contract, install the Stellar CLI 30 and the Rust target `wasm32v
 `stellar contract build`. `npm run deploy:testnet` deploys your own copy, and creates the keys it
 needs in `.env.deploy`, which git ignores.
 
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Browser["Browser: React app"]
+    UI["Pages: Dashboard, Offers,<br/>My trades, Proof, Refusal room, Safety"]
+    PQ["ML-DSA key<br/>(stays in the browser)"]
+  end
+  subgraph Client["packages/client (TypeScript)"]
+    C["Calls, signatures,<br/>deposit addresses, CCTP"]
+  end
+  subgraph Stellar["Stellar testnet"]
+    F["Fixwell contract<br/>(Soroban, no admin)"]
+    USDC["USDC<br/>(Circle)"]
+    EURC["EURC<br/>(test token)"]
+    R1["Reflector FX"]
+    R2["Reflector CEX"]
+    CL["Chainlink"]
+  end
+  K["Keeper<br/>(GitHub Actions, every 5 min)"]
+  CCTP["Circle CCTP<br/>(other chains)"]
+
+  UI --> C
+  PQ --> C
+  C -->|"transactions"| F
+  K -->|"fix, mark, close out"| F
+  F -->|"price as of the fixing time"| R1 & R2 & CL
+  F <-->|"deposits, delivery, withdrawals"| USDC & EURC
+  CCTP -->|"mint and credit"| F
+```
+
+| Part                | What it does                                                                                        |
+| ------------------- | --------------------------------------------------------------------------------------------------- |
+| `contracts/fixwell` | Soroban contract: accounts, margin, price guard, fixing, delivery, close-out. No admin, no upgrade. |
+| `packages/client`   | TypeScript client shared by the app and the scripts: calls, ML-DSA signing, muxed addresses, CCTP.  |
+| `app`               | React app. Everything it shows is read from the chain in the browser.                               |
+| `scripts`           | Demos, the keeper, deployment and a feed check.                                                     |
+
+## Working flow
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor I as Importer (buys EURC)
+  actor E as Exporter (sells EURC)
+  participant F as Fixwell contract
+  participant O as Price feeds
+
+  E->>F: open(amount, rate, fixing time) + 5% margin
+  I->>F: accept + 5% margin
+  Note over F: Rate locked
+  loop Until the fixing time
+    F->>O: mark against the market
+    F-->>I: margin call if the rate moved against them
+  end
+  Note over F,O: Fixing time + 60 s
+  F->>O: price as of the fixing time
+  O-->>F: median of fresh feeds within 1%
+  I->>F: deliver USDC (ML-DSA signature)
+  E->>F: deliver EURC (ML-DSA signature)
+  F-->>I: EURC + margin back
+  F-->>E: USDC + margin back
+```
+
+A forward moves through these states:
+
+```mermaid
+stateDiagram-v2
+  [*] --> Offered: open
+  Offered --> Cancelled: cancel
+  Offered --> Active: accept
+  Active --> Liquidated: margin call not met
+  Active --> Fixed: fix
+  Fixed --> Settled: both deliver
+  Fixed --> ClosedOut: deadline missed
+  Active --> ClosedOut: no fixing, deadline missed
+  Active --> Settled: both deliver at the agreed rate (feeds down)
+  Settled --> [*]
+  Cancelled --> [*]
+  Liquidated --> [*]
+  ClosedOut --> [*]
+```
+
 ## How a forward works
 
 1. **Offer.** One side signs the amount, rate, fixing time and delivery deadline, and 5% margin is
@@ -135,7 +260,10 @@ Contract of the expected code and issuer, with 7 decimals. It refuses new forwar
 frozen its balance. Contracts cannot read an issuer's flags, so the deploy script and the app read
 from Horizon whether an issuer can freeze, claw back or must approve holders.
 
-## On testnet
+## Proof on testnet
+
+Every claim here can be checked on the explorer. The app's **Proof** page reads the same data live:
+every forward, its feeds, its transactions, and what the contract holds against what it owes.
 
 | What                      | Value                                                                                                                                                                   |
 | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -206,15 +334,7 @@ The companies in these transactions are our own test accounts, not customers.
 - **The transaction list on the proof page** only goes back about a week, as far as the RPC keeps
   events. The fixing itself is contract state.
 
-## Repository
-
-| Path                | Content                                                       |
-| ------------------- | ------------------------------------------------------------- |
-| `contracts/fixwell` | The Soroban contract and its tests                            |
-| `packages/client`   | TypeScript client: calls, signatures, deposit addresses, CCTP |
-| `app`               | Dashboard, offers, trades, refusal room and proof pages       |
-| `scripts`           | Demos, keeper, deployment                                     |
-| `deployments`       | Addresses of the testnet deployment                           |
+## Notes
 
 The code here was written for Fixwell. The coin pictures were made with an AI image generator.
 
