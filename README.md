@@ -33,6 +33,18 @@ both sides, switching at the top left. The dashboard shows which step you are on
 forgets the two companies in this browser, and **Download CSV** on My trades exports your
 forwards with links to their proof pages.
 
+Also in the app:
+
+- A calculator on the landing page shows what a moving euro does to a bill, with and without a
+  locked rate.
+- Demo companies record the fixing on their own once it is due. A wallet user presses the button,
+  or the keeper does it.
+- Each open forward has **Add to calendar** (an `.ics` file with the fixing and the delivery
+  deadline) and **Notify me** (browser notifications while the tab is open). There are no e-mail
+  alerts: that would need a server and an e-mail account.
+- The proof page of a fixed forward shows what the lock made for each side against the fixing rate.
+- The **Safety** page lists what the contract promises, each linked to the tests that check it.
+
 The **Refusal room** page runs eight attacks against the deployed contract, such as a withdrawal
 with a stolen wallet, and one honest call. They are dry runs on the live contract: they send nothing, and the answers
 come from the contract. The **Proof** page lists the contracts, every forward, and what the contract
@@ -172,7 +184,8 @@ The companies in these transactions are our own test accounts, not customers.
   millisecond time comes from the ledger header and is checked outside the contract.
 - **Plain transfers need a trusted keeper.** It decides which account a transfer to a `W…` address
   belongs to. It can credit only tokens that arrived and are not yet credited, and each transfer only
-  once, but it could name the wrong account or delay. No keeper runs permanently for this deployment.
+  once, but it could name the wrong account or delay. The `Keeper` GitHub workflow runs a pass every five minutes (GitHub may start it late); it pays
+  its fees from a fresh Friendbot account, so it holds no secret and credits no plain transfers.
   `deposit` and CCTP do not depend on it.
 - **Margin is marked against today's market rate**, not a forward rate with interest. The difference
   is small for short forwards and grows with longer ones.
