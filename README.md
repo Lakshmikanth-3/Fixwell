@@ -14,9 +14,9 @@ and for the trading desks that quote them.
 Built for Stellar Hacks: Full Orbit. It runs on Stellar testnet, has not been audited, and must not
 hold real money.
 
-## Try it
+## How to run
 
-You need [Node.js](https://nodejs.org) 22.18 or newer. Nothing else: the contract is already
+You need [Node.js](https://nodejs.org) 22.18 or newer (it runs the TypeScript scripts directly). Nothing else: the contract is already
 deployed, and every command creates its own funded testnet accounts. No environment variables are
 needed.
 
@@ -27,6 +27,9 @@ npm install
 npm run demo   # one forward from offer to settlement, about 4 minutes
 npm run app    # the web app, on http://localhost:5173
 ```
+
+`npm run demo` is the one command that shows the whole product: it prints a link to every
+transaction it sends, so you can check each step on the explorer.
 
 In the app, choose **Try it with two demo companies**. You get an importer and an exporter and play
 both sides, switching at the top left. The dashboard shows which step you are on. **Reset demo**
@@ -191,6 +194,9 @@ The companies in these transactions are our own test accounts, not customers.
   is small for short forwards and grows with longer ones.
 - **Margin does not cover every move.** If the rate jumps by more than the margin before anybody
   liquidates, the winning side loses the excess.
+- **Demo companies keep their Stellar secret key in the browser's storage**, so one person can
+  play both sides without a wallet. Any script on the page could read it. That is acceptable for
+  testnet money only; a wallet user's Stellar key never reaches the app.
 - **The app keeps the ML-DSA key in the browser's storage.** Clearing it loses access to the account.
   A real product needs a backup or a hardware key.
 - **Wallet extensions are not tested.** The app connects them through Stellar Wallets Kit. We tested
