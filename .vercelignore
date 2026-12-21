@@ -1,0 +1,7 @@
+.env*
+.demo-*.json
+target
+node_modules
+app/node_modules
+app/dist
+contracts/fixwell/test_snapshots

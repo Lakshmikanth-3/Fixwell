@@ -10,3 +10,6 @@ dist/
 test_snapshots/
 proptest-regressions/
 *.tsbuildinfo
+
+.vercel
+.env*
