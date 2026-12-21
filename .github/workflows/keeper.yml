@@ -1,0 +1,29 @@
+name: Keeper
+
+# Records fixings and closes out missed deliveries on testnet. Each run pays its
+# fees from a fresh Friendbot account, so no secret is needed. GitHub may start
+# a scheduled run a few minutes late; anyone can also press the button in the app.
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: keeper
+  cancel-in-progress: false
+
+jobs:
+  pass:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run keeper
