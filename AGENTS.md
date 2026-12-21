@@ -5,6 +5,8 @@ this file is the short version for running and checking it.
 
 ## How to run
 
+Live app: https://fixwell-fx.vercel.app (testnet).
+
 Node.js 22.18 or newer. No environment variables and no secrets are needed: the contract is already
 deployed, and every command creates its own funded testnet accounts.
 

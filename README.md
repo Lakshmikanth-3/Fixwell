@@ -16,7 +16,9 @@ hold real money.
 
 ## How to run
 
-You need [Node.js](https://nodejs.org) 22.18 or newer (it runs the TypeScript scripts directly). Nothing else: the contract is already
+**Live app: https://fixwell-fx.vercel.app** (testnet). Choose **Try it with two demo companies**.
+
+To run it yourself, you need [Node.js](https://nodejs.org) 22.18 or newer (it runs the TypeScript scripts directly). Nothing else: the contract is already
 deployed, and every command creates its own funded testnet accounts. No environment variables are
 needed.
 
