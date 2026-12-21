@@ -1,5 +1,6 @@
 import { Status } from "@fixwell/client";
 import type { ReactNode } from "react";
+import { Calculator } from "./Calculator.tsx";
 import { CoinScene } from "./Coins.tsx";
 import { Quotes } from "./PriceGuard.tsx";
 import type { Market } from "./state.ts";
@@ -127,6 +128,8 @@ export function Landing({ market, signedIn, busy, onDemo }: Props) {
           <h2>USDC and EURC change hands in one transaction, or neither does</h2>
         </div>
       </section>
+
+      <Calculator market={market} />
 
       <section className="steps">
         <p className="eyebrow">How it works</p>

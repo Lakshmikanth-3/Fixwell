@@ -1568,3 +1568,91 @@ td .limit {
   padding: 4px 10px;
   font-size: 0.75rem;
 }
+
+/* Calculator */
+
+.calculator {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 40px;
+  align-items: center;
+  margin-bottom: 96px;
+}
+
+.calculator h2 {
+  font: 400 clamp(2rem, 4.4vw, 3.25rem) / 1.05 var(--serif);
+  letter-spacing: -0.02em;
+  margin: 0 0 32px;
+  text-wrap: balance;
+}
+
+.calculator label {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  margin-bottom: 24px;
+  color: var(--soft);
+}
+
+.calculator label .value {
+  color: var(--text);
+  font: 600 1.125rem var(--display);
+}
+
+.calculator input[type="range"] {
+  grid-column: 1 / -1;
+  width: 100%;
+  padding: 0;
+  accent-color: var(--accent);
+}
+
+.outcomes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.outcomes > div {
+  display: grid;
+  gap: 6px;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: linear-gradient(160deg, var(--panel-top), var(--panel));
+}
+
+.outcomes > div.locked {
+  border-color: var(--accent);
+  box-shadow: 0 0 40px rgb(61 255 61 / 0.12);
+}
+
+.outcomes strong {
+  font: 600 clamp(1.5rem, 3vw, 2.25rem) / 1.1 var(--display);
+}
+
+.outcomes > div > span:last-child {
+  font-size: 0.875rem;
+  color: var(--soft);
+}
+
+.outcomes > div > span.bad {
+  color: var(--bad);
+}
+
+.outcomes > div > span.good {
+  color: var(--good);
+}
+
+.outcomes .small {
+  grid-column: 1 / -1;
+  color: var(--soft);
+  font-size: 0.8125rem;
+  margin: 4px 0 0;
+}
+
+@media (max-width: 760px) {
+  .calculator,
+  .outcomes {
+    grid-template-columns: 1fr;
+  }
+}
