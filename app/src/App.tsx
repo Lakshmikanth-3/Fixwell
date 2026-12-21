@@ -203,7 +203,7 @@ export function App() {
               title={`Connected: ${session.address}`}
             >
               <span className="dot" aria-hidden="true" />
-              <span>{session.secret ? `${session.label} (demo)` : "Connected"}</span>
+              <span>{session.secret ? session.label : "Connected"}</span>
               <code>
                 {session.address.slice(0, 4)}…{session.address.slice(-4)}
               </code>
