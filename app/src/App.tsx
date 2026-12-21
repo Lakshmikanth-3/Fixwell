@@ -194,22 +194,25 @@ export function App() {
             ))}
           </nav>
           <span className="network">Testnet</span>
-          {session && (
+          {session ? (
             <a
               className="who"
               href={`${net.explorerUrl}/account/${session.address}`}
               target="_blank"
               rel="noreferrer"
-              title={session.address}
+              title={`Connected: ${session.address}`}
             >
+              <span className="dot" aria-hidden="true" />
+              <span>{session.secret ? `${session.label} (demo)` : "Connected"}</span>
               <code>
                 {session.address.slice(0, 4)}…{session.address.slice(-4)}
               </code>
             </a>
+          ) : (
+            <button type="button" className="plain" onClick={() => void connect()} disabled={busy}>
+              Connect wallet
+            </button>
           )}
-          <button type="button" className="plain" onClick={() => void connect()} disabled={busy}>
-            Connect wallet
-          </button>
         </div>
       </header>
 
