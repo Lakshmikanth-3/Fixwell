@@ -42,8 +42,14 @@ Fixwell is that agreement as a contract, with nobody in the middle.
 | Safety beyond a wallet key         | Delivery and withdrawal also need a post-quantum ML-DSA signature (Protocol 30).              |
 | Records for accounting             | A public proof page per trade, a CSV export and calendar reminders.                           |
 
-It is for companies and treasurers that hold stablecoins in one currency and pay bills in the other,
-and for the trading desks that quote them.
+## Who it is for
+
+- **Importers** that hold USDC and pay suppliers in euros: they lock what the bill will cost.
+- **Exporters** that will receive euros and need dollars: they lock what those euros will be worth.
+- **Trading desks** that quote both sides and earn the spread, with margin protecting them.
+
+All three already hold stablecoins on Stellar; Fixwell lets them agree today on a swap for later,
+without a bank credit line.
 
 <table>
   <tr>
@@ -64,6 +70,9 @@ To run it yourself, you need [Node.js](https://nodejs.org) 22.18 or newer (it ru
 deployed, and every command creates its own funded testnet accounts. No environment variables are
 needed.
 
+Built and tested on Protocol 30 "Bell" with soroban-sdk 30.1.0, Stellar JavaScript SDK 17.4.0 and
+Rust 1.95 (pinned in `rust-toolchain.toml`).
+
 ```bash
 git clone https://github.com/Lakshmikanth-3/Fixwell.git
 cd Fixwell
@@ -78,7 +87,9 @@ transaction it sends, so you can check each step on the explorer.
 In the app, choose **Try it with two demo companies**. You get an importer and an exporter and play
 both sides, switching at the top left. The dashboard shows which step you are on. **Reset demo**
 forgets the two companies in this browser, and **Download CSV** on My trades exports your
-forwards with links to their proof pages.
+forwards with links to their proof pages. While demo companies are active, the header shows the
+connected demo account; to use your own wallet instead, press **Reset demo**, then **Connect
+wallet**.
 
 Also in the app:
 
