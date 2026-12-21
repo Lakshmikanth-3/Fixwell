@@ -184,15 +184,18 @@ function NextStep(props: Props) {
         <>
           <p>The rate as of the fixing time can be recorded. It is the same whoever does it.</p>
           {holder.session.secret && <AutoFix id={id} record={() => client.fix(signer, id)} />}
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() =>
-              void run("Recording the fixing", "Fixing recorded", () => client.fix(signer, id))
-            }
-          >
-            Record fixing
-          </button>
+          {/* A demo company records the fixing on its own; the button is for wallets, or a retry. */}
+          {(!holder.session.secret || (autoFixed.has(id) && !busy)) && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                void run("Recording the fixing", "Fixing recorded", () => client.fix(signer, id))
+              }
+            >
+              Record fixing
+            </button>
+          )}
         </>
       );
     }

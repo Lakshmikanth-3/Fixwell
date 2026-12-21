@@ -25,5 +25,16 @@ const EXPLAINED: Record<string, string> = {
 
 export function explain(error: unknown): string {
   if (error instanceof ContractError && error.code) return EXPLAINED[error.code] ?? error.message;
-  return error instanceof Error ? error.message : String(error);
+  if (error instanceof Error) return error.message;
+  if (error && typeof error === "object") {
+    // Some libraries throw plain objects; show their message, not "[object Object]".
+    const { message, error: inner, detail } = error as Record<string, unknown>;
+    for (const text of [message, inner, detail]) if (typeof text === "string" && text) return text;
+    try {
+      return JSON.stringify(error).slice(0, 200);
+    } catch {
+      return "Something went wrong. Try again.";
+    }
+  }
+  return String(error);
 }
