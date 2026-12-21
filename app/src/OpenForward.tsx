@@ -1,6 +1,8 @@
 import { type FormEvent, useEffect, useState } from "react";
 
 import { parseUnits, pnl, Side, Status } from "@fixwell/client";
+import { calendarFile } from "./alerts.ts";
+import { download } from "./csv.ts";
 import { client, signerFor } from "./session.ts";
 import { type Holder, useApp, useNow } from "./state.ts";
 import type { Entry } from "./steps.ts";
@@ -87,6 +89,21 @@ export function OpenForward(props: Props) {
       </div>
       <footer>
         <a href={`#/proof/${id}`}>Full record and transactions</a>
+        {status !== Status.Offered && (
+          <button
+            type="button"
+            className="plain"
+            onClick={() =>
+              download(
+                `fixwell-forward-${id}.ics`,
+                calendarFile(id, forward, `${location.origin}${location.pathname}#/proof/${id}`),
+                "text/calendar",
+              )
+            }
+          >
+            Add to calendar
+          </button>
+        )}
       </footer>
     </article>
   );

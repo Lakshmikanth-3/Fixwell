@@ -40,8 +40,8 @@ export function forwardsCsv(rows: Row[], proofUrl: (id: bigint) => string): stri
   return [head, ...lines].map((l) => l.join(",")).join("\r\n");
 }
 
-export function download(name: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
+export function download(name: string, text: string, type = "text/csv") {
+  const url = URL.createObjectURL(new Blob([text], { type: `${type};charset=utf-8` }));
   const a = Object.assign(document.createElement("a"), { href: url, download: name });
   a.click();
   URL.revokeObjectURL(url);

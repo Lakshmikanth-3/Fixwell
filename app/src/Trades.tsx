@@ -1,4 +1,7 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+
+import { Side } from "@fixwell/client";
+import { canNotify, notifying, useAlerts } from "./alerts.ts";
 
 import { download, forwardsCsv } from "./csv.ts";
 import { ForwardTable } from "./ForwardTable.tsx";
@@ -52,6 +55,14 @@ export function Trades({ holder, at }: { holder: Holder; at: string | undefined 
 export function OpenTrades({ holder }: { holder: Holder }) {
   const { market } = useApp();
   const { open } = ownForwards(market, holder.id);
+  const [, setAllowed] = useState(notifying());
+  useAlerts(
+    open.map((e) => ({
+      id: e.id,
+      forward: e.forward,
+      delivered: (e.side === Side.Buyer ? e.forward.buyer : e.forward.seller).delivered,
+    })),
+  );
   if (open.length === 0) {
     return (
       <Empty title="No open trades">
@@ -59,7 +70,27 @@ export function OpenTrades({ holder }: { holder: Holder }) {
       </Empty>
     );
   }
-  return open.map((e) => <OpenForward key={e.id} {...e} holder={holder} />);
+  return (
+    <>
+      {canNotify() && !notifying() && Notification.permission !== "denied" && (
+        <p className="hint">
+          <button
+            type="button"
+            className="plain"
+            onClick={() =>
+              void Notification.requestPermission().then((p) => setAllowed(p === "granted"))
+            }
+          >
+            Notify me
+          </button>{" "}
+          when a fixing comes, a rate is fixed or a margin call arrives, while this tab is open.
+        </p>
+      )}
+      {open.map((e) => (
+        <OpenForward key={e.id} {...e} holder={holder} />
+      ))}
+    </>
+  );
 }
 
 export function MissingKey({ holder }: { holder: Holder }) {
