@@ -6,13 +6,15 @@ import {
   forwardHistory,
   type LedgerClose,
   ledgerClose,
+  ONE,
+  pnl,
   Side,
   Status,
 } from "@fixwell/client";
 import { Quotes } from "./PriceGuard.tsx";
 import { client, net } from "./session.ts";
 import { useApp } from "./state.ts";
-import { ageAt, Badge, eur, PageTitle, rate, STATUS, Time, TxLink, usd } from "./ui.tsx";
+import { ageAt, Badge, eur, PageTitle, rate, Signed, STATUS, Time, TxLink, usd } from "./ui.tsx";
 import { Lifecycle, QuoteSpread } from "./visuals.tsx";
 
 type Loaded<T> = { value: T } | { error: string } | undefined;
@@ -67,6 +69,10 @@ export function Proof({ id }: { id: bigint }) {
 function Agreement({ forward }: { forward: Forward }) {
   const { terms, buyer, seller } = forward;
   const party = (account: bigint) => (account === 0n ? "Nobody yet" : `Account ${account}`);
+  // What the euros cost at the fixing rate, against the locked price.
+  const fixing = forward.fixing[0];
+  const atFixing = fixing ? (terms.notional * fixing.price.rate) / ONE : 0n;
+  const buyerGain = fixing ? pnl(Side.Buyer, terms.notional, terms.rate, fixing.price.rate) : 0n;
   return (
     <section className="box">
       <h2>Agreement</h2>
@@ -89,6 +95,18 @@ function Agreement({ forward }: { forward: Forward }) {
         <dd>
           <Time seconds={terms.deliver_by} />
         </dd>
+        {fixing && (
+          <>
+            <dt>At the fixing rate</dt>
+            <dd>
+              {eur(terms.notional)} would have cost {usd(atFixing)}
+            </dd>
+            <dt>The lock made</dt>
+            <dd>
+              The buyer <Signed value={buyerGain} />, the seller <Signed value={-buyerGain} />
+            </dd>
+          </>
+        )}
       </dl>
     </section>
   );
