@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 
 import { parseUnits, pnl, Side, Status } from "@fixwell/client";
 import { client, signerFor } from "./session.ts";
@@ -166,6 +166,7 @@ function NextStep(props: Props) {
       return (
         <>
           <p>The rate as of the fixing time can be recorded. It is the same whoever does it.</p>
+          {holder.session.secret && <AutoFix id={id} record={() => client.fix(signer, id)} />}
           <button
             type="button"
             disabled={busy}
@@ -286,4 +287,21 @@ function Margin({ id, forward, side, holder }: Props) {
       </form>
     </>
   );
+}
+
+/** Forwards this page has already tried to fix, so a re-render does not try again. */
+const autoFixed = new Set<bigint>();
+
+/**
+ * Demo companies sign without a wallet prompt, so their page records the fixing
+ * as soon as it can. A wallet user presses the button, or the keeper does it.
+ */
+function AutoFix({ id, record }: { id: bigint; record: () => Promise<{ hash?: string }> }) {
+  const { busy, run } = useApp();
+  useEffect(() => {
+    if (busy || autoFixed.has(id)) return;
+    autoFixed.add(id);
+    void run("Recording the fixing automatically", "Fixing recorded", record);
+  }, [busy, id, record, run]);
+  return null;
 }
