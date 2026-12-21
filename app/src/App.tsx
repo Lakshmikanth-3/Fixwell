@@ -7,6 +7,7 @@ import { Offers } from "./Offers.tsx";
 import { Proof } from "./Proof.tsx";
 import { ProofIndex } from "./ProofIndex.tsx";
 import { RefusalRoom } from "./RefusalRoom.tsx";
+import { Safety } from "./Safety.tsx";
 import {
   client,
   connectWallet,
@@ -123,7 +124,7 @@ export function App() {
   const landing =
     page === "about" ||
     page === "preview" ||
-    (!session && !["offers", "refusals", "proof"].includes(page ?? ""));
+    (!session && !["offers", "refusals", "safety", "proof"].includes(page ?? ""));
 
   // An error belongs to the page it happened on.
   useEffect(() => setNotice((n) => (n?.tone === "bad" ? undefined : n)), [page]);
@@ -137,6 +138,7 @@ export function App() {
   const pages = [
     ...(session ? SIGNED_IN : []),
     ["refusals", "Refusal room"],
+    ["safety", "Safety"],
     ["proof", "Proof"],
     ["about", "How it works"],
   ] as const;
@@ -247,6 +249,8 @@ export function App() {
               <Proof id={BigInt(/^\d+$/.test(param) ? param : "0")} key={param} />
             ) : page === "proof" ? (
               <ProofIndex />
+            ) : page === "safety" ? (
+              <Safety />
             ) : page === "refusals" ? (
               <RefusalRoom key={session?.address} />
             ) : page === "offers" ? (
