@@ -16,6 +16,7 @@ import { client, net } from "./session.ts";
 import { useApp } from "./state.ts";
 import { ageAt, Badge, eur, PageTitle, rate, Signed, STATUS, Time, TxLink, usd } from "./ui.tsx";
 import { Lifecycle, QuoteSpread } from "./visuals.tsx";
+import { errorText } from "./errors.ts";
 
 type Loaded<T> = { value: T } | { error: string } | undefined;
 
@@ -27,7 +28,7 @@ function useLoaded<T>(key: string | undefined, read: () => Promise<T>): Loaded<T
     let current = true;
     read().then(
       (value) => current && setState({ value }),
-      (e: unknown) => current && setState({ error: e instanceof Error ? e.message : String(e) }),
+      (e: unknown) => current && setState({ error: errorText(e) }),
     );
     return () => {
       current = false;

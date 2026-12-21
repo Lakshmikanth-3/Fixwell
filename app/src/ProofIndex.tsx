@@ -6,6 +6,7 @@ import { PriceGuard } from "./PriceGuard.tsx";
 import { client, net } from "./session.ts";
 import { useApp } from "./state.ts";
 import { amount, PageTitle, Stat } from "./ui.tsx";
+import { errorText } from "./errors.ts";
 
 const CONTRACTS = [
   { name: "Fixwell", what: "Forwards, margin and settlement", id: net.contract },
@@ -80,7 +81,7 @@ function Holdings() {
         setRead({ owed, held: { usdc, eurc } });
         setError(undefined);
       },
-      (e: unknown) => current && setError(e instanceof Error ? e.message : String(e)),
+      (e: unknown) => current && setError(errorText(e)),
     );
     return () => {
       current = false;

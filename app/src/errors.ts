@@ -25,6 +25,11 @@ const EXPLAINED: Record<string, string> = {
 
 export function explain(error: unknown): string {
   if (error instanceof ContractError && error.code) return EXPLAINED[error.code] ?? error.message;
+  return errorText(error);
+}
+
+/** The text of anything thrown: an Error, a plain object from a library, or a value. */
+export function errorText(error: unknown): string {
   if (error instanceof Error) return error.message;
   if (error && typeof error === "object") {
     // Some libraries throw plain objects; show their message, not "[object Object]".

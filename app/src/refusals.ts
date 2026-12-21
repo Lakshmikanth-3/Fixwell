@@ -8,6 +8,7 @@ import {
   PqKey,
   Status,
 } from "@fixwell/client";
+import { errorText } from "./errors.ts";
 
 export interface Target {
   client: FixwellClient;
@@ -179,7 +180,7 @@ export async function attempt(scenario: Scenario, target: Target): Promise<Outco
     await scenario.run(target);
     return { kind: "accepted" };
   } catch (e) {
-    const message = e instanceof Error ? e.message : String(e);
+    const message = errorText(e);
     const code =
       e instanceof ContractError ? (e.code ?? /Error\(([^)]+)\)/.exec(message)?.[1]) : undefined;
     return code ? { kind: "refused", code } : { kind: "failed", message };

@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 
 import type { Account, Balance, Config, Forward, PqKey, Price } from "@fixwell/client";
 import { client, pqKeyFor, type Session } from "./session.ts";
+import { errorText } from "./errors.ts";
 
 export interface Market {
   config: Config;
@@ -42,7 +43,7 @@ export function useApp(): AppState {
   return state;
 }
 
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const message = errorText;
 
 async function readMarket(known: Market | undefined): Promise<Market> {
   const [config, forwards, quoted] = await Promise.all([
