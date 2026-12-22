@@ -4,6 +4,7 @@
 
 <p align="center">
   <a href="https://fixwell-fx.vercel.app"><b>Live app</b></a> ·
+  <a href="https://youtu.be/fwAnMjiB0-M"><b>Demo video</b></a> ·
   <a href="https://stellar.expert/explorer/testnet/contract/CDXODYQQYYIWUYPYFVN4GYB6DWAXFR5S5FAIYSVYRF5LTO4VC2ML4L6I"><b>Contract on testnet</b></a> ·
   <a href="#how-to-run"><b>How to run</b></a> ·
   <a href="#proof-on-testnet"><b>Proof</b></a>
@@ -17,6 +18,14 @@ hands in one transaction, or not at all.
 
 Built for Stellar Hacks: Full Orbit. It runs on Stellar testnet, has not been audited, and must not
 hold real money.
+
+## Demo video
+
+[![Fixwell demo video: the problem, the solution and a live trade on Stellar testnet](https://img.youtube.com/vi/fwAnMjiB0-M/maxresdefault.jpg)](https://youtu.be/fwAnMjiB0-M)
+
+Six minutes: the problem and the solution in 3D, why Fixwell, then a real trade on the live app
+(offer, accept, fixing, both deliveries, settlement and its proof page), the use cases, the
+architecture and the working flow. **Watch: https://youtu.be/fwAnMjiB0-M**
 
 ## The problem
 
@@ -137,6 +146,33 @@ always holds at least what it owes.
 To rebuild the contract, install the Stellar CLI 30 and the Rust target `wasm32v1-none`, then run
 `stellar contract build`. `npm run deploy:testnet` deploys your own copy, and creates the keys it
 needs in `.env.deploy`, which git ignores.
+
+## Project structure
+
+```text
+Fixwell/
+├── contracts/fixwell/        Soroban contract (Rust)
+│   └── src/
+│       ├── lib.rs            entry points: accounts, offers, fixing, delivery, withdrawals
+│       ├── forwards.rs       forward lifecycle, margin, close-out
+│       ├── oracle.rs         price guard: median of fresh feeds as of a moment
+│       ├── pq.rs             ML-DSA signature checks (Protocol 30)
+│       ├── cctp.rs           Circle CCTP deposits
+│       ├── math.rs, storage.rs, types.rs, events.rs, error.rs
+│       └── test/             51 tests: lifecycle, margin, close-out, guard, funds, invariants
+├── packages/client/          TypeScript client shared by the app and the scripts
+│   ├── src/                  calls, ML-DSA signing, muxed addresses, CCTP, ledger checks
+│   └── test/                 client tests
+├── app/                      React + Vite web app (deployed at fixwell-fx.vercel.app)
+│   ├── src/                  pages: Landing, Dashboard, Offers, My trades, Proof, Refusal room, Safety
+│   └── public/               logo and coin images
+├── scripts/                  demo, demo-margin, keeper, cctp, feeds, deploy
+├── deployments/testnet.json  deployed contract and token addresses
+├── docs/                     banner and screenshots for this README
+├── .github/workflows/        CI (tests, type check, build) and the keeper (every 5 min)
+├── AGENTS.md                 short run guide for judges and coding agents
+└── README.md
+```
 
 ## Architecture
 
