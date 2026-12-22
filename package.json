@@ -4,25 +4,25 @@
   "type": "module",
   "license": "Apache-2.0",
   "engines": {
-    "node": ">=22.18"
+    "node": ">=22.12"
   },
   "workspaces": [
     "packages/*",
     "app"
   ],
   "scripts": {
-    "demo": "node scripts/demo.ts",
-    "demo:default": "node scripts/demo.ts --default",
-    "demo:margin": "node scripts/demo-margin.ts",
-    "feeds": "node scripts/feeds.ts",
-    "keeper": "node scripts/keeper.ts",
-    "cctp": "node scripts/cctp.ts",
-    "deploy:testnet": "node scripts/deploy.ts",
-    "spec": "node scripts/gen-spec.ts",
+    "demo": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/demo.ts",
+    "demo:default": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/demo.ts --default",
+    "demo:margin": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/demo-margin.ts",
+    "feeds": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/feeds.ts",
+    "keeper": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/keeper.ts",
+    "cctp": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/cctp.ts",
+    "deploy:testnet": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/deploy.ts",
+    "spec": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/gen-spec.ts",
     "app": "npm run dev -w app",
     "build": "npm run build -w app",
     "typecheck": "tsc --noEmit -p . && tsc --noEmit -p app",
-    "test": "node --test packages/client/test/*.test.ts",
+    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test packages/client/test/*.test.ts",
     "test:contract": "cargo test"
   },
   "devDependencies": {
